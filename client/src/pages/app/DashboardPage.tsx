@@ -30,7 +30,8 @@ import {
     type OrderStatus,
 } from '../../data/mockData';
 import { useOutletContext } from 'react-router-dom';
-import type { ThemeMode } from '../../appearance';
+import { BRAND_PRESETS, type BrandPreset, type ThemeMode } from '../../appearance';
+
 
 
 const STAGE_ICONS: Record<OrderStatus, React.ComponentType<{ className?: string }>> = {
@@ -53,11 +54,13 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; classes: string }> = {
 
 export function DashboardPage() {
     const [selectedStage, setSelectedStage] = useState<OrderStatus | 'todas'>('todas');
-    const { theme } = useOutletContext<{ theme: ThemeMode }>();
+    const { theme, preset } = useOutletContext<{ theme: ThemeMode; preset: BrandPreset }>();
     const isDark = theme === 'dark';
+    const brandColor = BRAND_PRESETS[preset].swatch;
+
 
     const getBarColor = (total: number) => {
-        if (total >= 150) return isDark ? '#38bdf8' : '#0284c7'; // Alto
+        if (total >= 150) return isDark ? '#38bdf8' : brandColor;  // Alto
         if (total >= 80) return isDark ? '#fbbf24' : '#d97706';  // Medio
         return isDark ? '#fb7185' : '#e11d48';                   // Bajo
     };
@@ -128,6 +131,7 @@ export function DashboardPage() {
                                     {TOP_TESTS.map((item) => (
                                         <Cell key={item.name} fill={getBarColor(item.total)} />
                                     ))}
+
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>
@@ -141,8 +145,12 @@ export function DashboardPage() {
                             <PieChart>
                                 <Pie data={INCOME_SPLIT} innerRadius={50} outerRadius={72} dataKey="value" paddingAngle={3}>
                                     {INCOME_SPLIT.map((entry) => (
-                                        <Cell key={entry.name} fill={isDark ? entry.darkColor : entry.lightColor} />
+                                        <Cell
+                                            key={entry.name}
+                                            fill={entry.name === 'Laboratorio propio' ? brandColor : (isDark ? entry.darkColor : entry.lightColor)}
+                                        />
                                     ))}
+
                                 </Pie>
                                 <Tooltip />
                             </PieChart>
