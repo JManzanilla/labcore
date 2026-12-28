@@ -1,4 +1,6 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { LandingPage } from '../pages/LandingPage';
+import { LoginPage } from '../pages/LoginPage';
 import { AppLayout } from '../components/layout/AppLayout';
 import { DashboardPage } from '../pages/app/DashboardPage';
 import { SettingsPage } from '../pages/app/SettingsPage';
@@ -7,7 +9,16 @@ export function AppRoutes() {
     return (
         <BrowserRouter>
             <Routes>
-                <Route path="/" element={<Navigate to="/app" replace />} />
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route
+                    path="/portal-paciente"
+                    element={<div className="p-8 text-center text-slate-500">Portal de Pacientes (próximamente)</div>}
+                />
+                <Route
+                    path="/portal-empresa"
+                    element={<div className="p-8 text-center text-slate-500">Portal de Empresas — Microbiología (próximamente)</div>}
+                />
                 <Route path="/app" element={<AppLayout />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="configuracion" element={<SettingsPage />} />
