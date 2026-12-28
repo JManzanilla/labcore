@@ -4,6 +4,8 @@ import { LoginPage } from '../pages/LoginPage';
 import { AppLayout } from '../components/layout/AppLayout';
 import { DashboardPage } from '../pages/app/DashboardPage';
 import { SettingsPage } from '../pages/app/SettingsPage';
+import { CompanyPortalPage } from '../pages/CompanyPortalPage';
+
 
 export function AppRoutes() {
     return (
@@ -11,10 +13,7 @@ export function AppRoutes() {
             <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
-                <Route
-                    path="/portal-paciente"
-                    element={<div className="p-8 text-center text-slate-500">Portal de Pacientes (próximamente)</div>}
-                />
+                <Route path="/portal-empresa" element={<CompanyPortalPage />} />
                 <Route
                     path="/portal-empresa"
                     element={<div className="p-8 text-center text-slate-500">Portal de Empresas — Microbiología (próximamente)</div>}
