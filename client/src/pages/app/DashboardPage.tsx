@@ -31,6 +31,7 @@ import {
 } from '../../data/mockData';
 import { useOutletContext } from 'react-router-dom';
 import { BRAND_PRESETS, type BrandPreset, type ThemeMode } from '../../appearance';
+import { StageSummaryModal, type StageKey } from '../../components/dashboard/StageSummaryModal';
 
 
 
@@ -42,6 +43,7 @@ const STAGE_ICONS: Record<OrderStatus, React.ComponentType<{ className?: string 
     lista: CheckCircle2,
     urgente: AlertTriangle,
 };
+
 
 const STATUS_BADGES: Record<OrderStatus, { label: string; classes: string }> = {
     recibida: { label: 'Recibida', classes: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
@@ -55,6 +57,7 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; classes: string }> = {
 export function DashboardPage() {
     const [selectedStage, setSelectedStage] = useState<OrderStatus | 'todas'>('todas');
     const { theme, preset } = useOutletContext<{ theme: ThemeMode; preset: BrandPreset }>();
+    const [modalStage, setModalStage] = useState<StageKey | null>(null);
     const isDark = theme === 'dark';
     const brandColor = BRAND_PRESETS[preset].swatch;
 
@@ -82,7 +85,10 @@ export function DashboardPage() {
                         <motion.button
                             key={stage.id}
                             whileHover={{ y: -3 }}
-                            onClick={() => setSelectedStage(isActive ? 'todas' : stage.id)}
+                            onClick={() => {
+                                setSelectedStage(isActive ? 'todas' : stage.id);
+                                setModalStage(stage.id as StageKey);
+                            }}
                             className={`rounded-2xl border p-4 text-left transition ${isUrgent
                                 ? 'border-rose-200 bg-rose-50/70 dark:border-rose-500/30 dark:bg-rose-500/10'
                                 : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
@@ -240,6 +246,10 @@ export function DashboardPage() {
                     </table>
                 </div>
             </div>
+            <StageSummaryModal
+                stage={modalStage}
+                onClose={() => setModalStage(null)}></StageSummaryModal>
         </div>
+
     );
 }
