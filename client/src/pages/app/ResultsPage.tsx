@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Mail, Printer, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { FileText, Mail, Printer, CheckCircle2, AlertTriangle, X, Building2 } from 'lucide-react';
 import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 import type { ResultTemplateType } from '../../data/studyCatalog';
 import {
@@ -19,10 +19,54 @@ interface ResultOrder {
     status: 'por_validar' | 'listo' | 'sin_recoger' | 'entregado';
 }
 
+interface MicroResult {
+    id: string;
+    company: string;
+    service: 'Alimentos' | 'Superficies' | 'Agua';
+    point: string;
+    parameters: string;
+    sampleDate: string;
+    status: 'certificado' | 'hallazgo';
+    note: string;
+}
+
 const INITIAL_RESULTS: ResultOrder[] = [
     { id: '#ORD-2026-4819', patient: 'Sofía Méndez Ríos', study: 'Biometría Hemática Completa', template: 'numerico', dueDate: '29 Dic', status: 'por_validar' },
     { id: '#ORD-2026-4877', patient: 'Laura Sánchez', study: 'Urocultivo con Antibiograma', template: 'cultivo', dueDate: '29 Dic', status: 'por_validar' },
     { id: '#ORD-2026-4882', patient: 'Diego Morales', study: 'Coproparasitoscópico Simple', template: 'cualitativo', dueDate: '27 Dic', status: 'sin_recoger' },
+];
+
+const MICRO_RESULTS: MicroResult[] = [
+    {
+        id: '#MIC-102',
+        company: 'Hotel Costa Azul',
+        service: 'Superficies',
+        point: 'Manos de chef en turno matutino',
+        parameters: 'Staphylococcus aureus',
+        sampleDate: '27 Dic',
+        status: 'certificado',
+        note: 'Dentro de norma NOM-251',
+    },
+    {
+        id: '#MIC-104',
+        company: 'Hotel Costa Azul',
+        service: 'Agua',
+        point: 'Alberca principal (zona honda)',
+        parameters: 'Cloro libre, pH, Coliformes fecales',
+        sampleDate: '29 Dic',
+        status: 'hallazgo',
+        note: 'Coliformes fecales por encima del límite permitido',
+    },
+    {
+        id: '#MIC-101',
+        company: 'Cafetería Central',
+        service: 'Alimentos',
+        point: 'Hielo purificado (máquina barra)',
+        parameters: 'Coliformes totales y fecales',
+        sampleDate: '26 Dic',
+        status: 'certificado',
+        note: 'Apto para consumo',
+    },
 ];
 
 const NUMERIC_ROWS = [
@@ -41,6 +85,18 @@ export function ResultsPage() {
         logoUrl: string | null;
     }>();
     const brand = BRAND_PRESETS[preset];
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const area: 'clinicos' | 'microbiologia' =
+        searchParams.get('tipo') === 'microbiologia' ? 'microbiologia' : 'clinicos';
+
+    const setArea = (next: 'clinicos' | 'microbiologia') => {
+        if (next === 'microbiologia') {
+            setSearchParams({ tipo: 'microbiologia' });
+        } else {
+            setSearchParams({});
+        }
+    };
 
     const [tab, setTab] = useState<'por_validar' | 'listos'>('por_validar');
     const [results, setResults] = useState<ResultOrder[]>(INITIAL_RESULTS);
@@ -123,6 +179,24 @@ export function ResultsPage() {
         };
     };
 
+    const buildMicroPrintable = (item: MicroResult): PrintableOrder => ({
+        folio: item.id,
+        patientName: `${item.company} — ${item.point}`,
+        sampleDate: item.sampleDate,
+        reportDate: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
+        category: `Microbiología · ${item.service}`,
+        studyName: item.parameters,
+        observations: item.note,
+        rows: [
+            {
+                parameter: item.parameters,
+                value: item.status === 'certificado' ? 'Dentro de norma' : 'Fuera de norma',
+                referenceRange: 'NOM-251 / Límites sanitarios',
+                status: item.status === 'certificado' ? 'Normal' : 'Alto',
+            },
+        ],
+    });
+
     const confirmValidate = () => {
         if (!selected) return;
         setResults((prev) =>
@@ -140,230 +214,319 @@ export function ResultsPage() {
 
     return (
         <div className="space-y-5">
-            {/* Pestañas animadas */}
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-                {([
-                    { id: 'por_validar', label: `Por validar (${pendingList.length})` },
-                    { id: 'listos', label: `Listos para entregar (${readyList.length})` },
-                ] as const).map((t) => (
-                    <button
-                        key={t.id}
-                        onClick={() => setTab(t.id)}
-                        className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${tab === t.id ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                    >
-                        {tab === t.id && (
-                            <motion.span
-                                layoutId="results-tab-pill"
-                                transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                                className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-slate-900"
-                            />
-                        )}
-                        {t.label}
-                    </button>
-                ))}
+            {/* Barra superior: selector de área Clínicos | Microbiología */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                    {([
+                        { id: 'clinicos', label: 'Clínicos' },
+                        { id: 'microbiologia', label: `Microbiología (${MICRO_RESULTS.length})` },
+                    ] as const).map((a) => (
+                        <button
+                            key={a.id}
+                            onClick={() => setArea(a.id)}
+                            className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${area === a.id
+                                    ? 'text-slate-900 dark:text-white'
+                                    : 'text-slate-500 dark:text-slate-400'
+                                }`}
+                        >
+                            {area === a.id && (
+                                <motion.span
+                                    layoutId="results-area-pill"
+                                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                                    className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-slate-900"
+                                />
+                            )}
+                            {a.label}
+                        </button>
+                    ))}
+                </div>
+
+                {area === 'clinicos' && (
+                    <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                        {([
+                            { id: 'por_validar', label: `Por validar (${pendingList.length})` },
+                            { id: 'listos', label: `Listos para entregar (${readyList.length})` },
+                        ] as const).map((t) => (
+                            <button
+                                key={t.id}
+                                onClick={() => setTab(t.id)}
+                                className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${tab === t.id ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
+                                    }`}
+                            >
+                                {tab === t.id && (
+                                    <motion.span
+                                        layoutId="results-tab-pill"
+                                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                                        className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-slate-900"
+                                    />
+                                )}
+                                {t.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
-            {/* PESTAÑA 1: POR VALIDAR */}
-            {tab === 'por_validar' && (
-                selected ? (
-                    <div className="grid gap-6 lg:grid-cols-3">
+            {/* APARTADO 1: CLÍNICOS */}
+            {area === 'clinicos' && (
+                <>
+                    {tab === 'por_validar' && (
+                        selected ? (
+                            <div className="grid gap-6 lg:grid-cols-3">
+                                <div className="space-y-3">
+                                    {pendingList.map((item) => (
+                                        <button
+                                            key={item.id}
+                                            onClick={() => setSelectedId(item.id)}
+                                            className={`w-full rounded-2xl border p-4 text-left transition ${selected.id === item.id
+                                                ? 'border-sky-400 bg-white ring-2 ring-sky-100 dark:border-sky-500 dark:bg-slate-900 dark:ring-sky-900/40'
+                                                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                                                }`}
+                                        >
+                                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{item.id}</span>
+                                            <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{item.patient}</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">{item.study}</p>
+                                            <p className="mt-1.5 text-[11px] text-slate-400">Entrega: {item.dueDate}</p>
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+                                    <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                                            {selected.id} · Plantilla: <span className="capitalize">{selected.template}</span>
+                                        </p>
+                                        <h2 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">{selected.study}</h2>
+                                        <p className="text-sm text-slate-600 dark:text-slate-300">Paciente: {selected.patient}</p>
+                                    </div>
+
+                                    {selected.template === 'numerico' && (
+                                        <div className="mt-5 overflow-x-auto">
+                                            <table className="w-full text-left text-sm">
+                                                <thead>
+                                                    <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                                                        <th className="pb-2">Parámetro</th>
+                                                        <th className="pb-2">Resultado</th>
+                                                        <th className="pb-2">Referencia</th>
+                                                        <th className="pb-2 text-right">Estado</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    {NUMERIC_ROWS.map((row) => {
+                                                        const val = numericValues[row.param] ?? '';
+                                                        const flag = getFlag(val, row.min, row.max);
+                                                        return (
+                                                            <tr key={row.param}>
+                                                                <td className="py-3 font-medium">{row.param}</td>
+                                                                <td className="py-3">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <input
+                                                                            type="number"
+                                                                            step="0.1"
+                                                                            value={val}
+                                                                            onChange={(e) =>
+                                                                                setNumericValues((prev) => ({ ...prev, [row.param]: e.target.value }))
+                                                                            }
+                                                                            className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-sm outline-none focus:border-sky-400 dark:border-slate-700 dark:bg-slate-800"
+                                                                        />
+                                                                        <span className="text-xs text-slate-500">{row.unit}</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-3 text-xs text-slate-500">
+                                                                    {row.min} – {row.max} {row.unit}
+                                                                </td>
+                                                                <td className="py-3 text-right">
+                                                                    {flag && (
+                                                                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${flag.cls}`}>
+                                                                            {flag.label !== 'Normal' && <AlertTriangle className="h-3 w-3" />}
+                                                                            {flag.label}
+                                                                        </span>
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+
+                                    {selected.template === 'cultivo' && (
+                                        <div className="mt-5 space-y-4">
+                                            <div className="grid gap-4 sm:grid-cols-2">
+                                                <div>
+                                                    <label className="mb-1 block text-xs font-medium text-slate-500">Microorganismo aislado</label>
+                                                    <input defaultValue="Escherichia coli" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                                                </div>
+                                                <div>
+                                                    <label className="mb-1 block text-xs font-medium text-slate-500">Recuento</label>
+                                                    <input defaultValue="> 100,000 UFC/mL" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                                                </div>
+                                            </div>
+                                            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                                                <p className="mb-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                                    Antibiograma (S = Sensible · I = Intermedio · R = Resistente)
+                                                </p>
+                                                <div className="space-y-2">
+                                                    {ANTIBIOTICS.map((ab) => (
+                                                        <div key={ab} className="flex items-center justify-between text-sm">
+                                                            <span>{ab}</span>
+                                                            <div className="flex gap-1.5">
+                                                                {(['S', 'I', 'R'] as const).map((opt) => (
+                                                                    <button
+                                                                        key={opt}
+                                                                        type="button"
+                                                                        onClick={() => setSensitivity((prev) => ({ ...prev, [ab]: opt }))}
+                                                                        className={`h-7 w-8 rounded-lg text-xs font-bold ${sensitivity[ab] === opt
+                                                                            ? opt === 'S'
+                                                                                ? 'bg-emerald-600 text-white'
+                                                                                : opt === 'I'
+                                                                                    ? 'bg-amber-500 text-white'
+                                                                                    : 'bg-rose-600 text-white'
+                                                                            : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                                                                            }`}
+                                                                    >
+                                                                        {opt}
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div className="mt-6 flex items-center justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+                                        <button
+                                            onClick={() => setShowConfirm(true)}
+                                            className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
+                                        >
+                                            Revisar y validar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                                <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
+                                Todos los estudios están validados. Revisa la pestaña <strong>Listos para entregar</strong>.
+                            </div>
+                        )
+                    )}
+
+                    {tab === 'listos' && (
                         <div className="space-y-3">
-                            {pendingList.map((item) => (
-                                <button
+                            {readyList.map((item) => (
+                                <div
                                     key={item.id}
-                                    onClick={() => setSelectedId(item.id)}
-                                    className={`w-full rounded-2xl border p-4 text-left transition ${selected.id === item.id
-                                        ? 'border-sky-400 bg-white ring-2 ring-sky-100 dark:border-sky-500 dark:bg-slate-900 dark:ring-sky-900/40'
-                                        : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
-                                        }`}
+                                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
                                 >
-                                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{item.id}</span>
-                                    <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{item.patient}</p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.study}</p>
-                                    <p className="mt-1.5 text-[11px] text-slate-400">Entrega: {item.dueDate}</p>
-                                </button>
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{item.id}</span>
+                                            <span
+                                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${item.status === 'entregado'
+                                                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200'
+                                                    : item.status === 'sin_recoger'
+                                                        ? 'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                                        : 'border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-200'
+                                                    }`}
+                                            >
+                                                {item.status === 'entregado'
+                                                    ? 'Entregado'
+                                                    : item.status === 'sin_recoger'
+                                                        ? 'Sin recoger'
+                                                        : 'Listo'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 text-base font-semibold text-slate-900 dark:text-white">{item.patient}</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">{item.study} · Entrega: {item.dueDate}</p>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            onClick={() => setPreviewOrder(buildPrintableOrder(item))}
+                                            className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700"
+                                        >
+                                            <FileText className="h-3.5 w-3.5" /> PDF
+                                        </button>
+                                        <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                                            <Mail className="h-3.5 w-3.5" /> Correo
+                                        </button>
+                                        <button
+                                            onClick={() => setPreviewOrder(buildPrintableOrder(item))}
+                                            className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700"
+                                        >
+                                            <Printer className="h-3.5 w-3.5" /> Imprimir
+                                        </button>
+                                        {item.status !== 'entregado' && (
+                                            <button
+                                                onClick={() => markDelivered(item.id)}
+                                                className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95`}
+                                            >
+                                                Marcar entregado
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
                             ))}
                         </div>
-
-                        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
-                            <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
-                                <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {selected.id} · Plantilla: <span className="capitalize">{selected.template}</span>
-                                </p>
-                                <h2 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">{selected.study}</h2>
-                                <p className="text-sm text-slate-600 dark:text-slate-300">Paciente: {selected.patient}</p>
-                            </div>
-
-                            {selected.template === 'numerico' && (
-                                <div className="mt-5 overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
-                                        <thead>
-                                            <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                                                <th className="pb-2">Parámetro</th>
-                                                <th className="pb-2">Resultado</th>
-                                                <th className="pb-2">Referencia</th>
-                                                <th className="pb-2 text-right">Estado</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                            {NUMERIC_ROWS.map((row) => {
-                                                const val = numericValues[row.param] ?? '';
-                                                const flag = getFlag(val, row.min, row.max);
-                                                return (
-                                                    <tr key={row.param}>
-                                                        <td className="py-3 font-medium">{row.param}</td>
-                                                        <td className="py-3">
-                                                            <div className="flex items-center gap-2">
-                                                                <input
-                                                                    type="number"
-                                                                    step="0.1"
-                                                                    value={val}
-                                                                    onChange={(e) =>
-                                                                        setNumericValues((prev) => ({ ...prev, [row.param]: e.target.value }))
-                                                                    }
-                                                                    className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-sm outline-none focus:border-sky-400 dark:border-slate-700 dark:bg-slate-800"
-                                                                />
-                                                                <span className="text-xs text-slate-500">{row.unit}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="py-3 text-xs text-slate-500">
-                                                            {row.min} – {row.max} {row.unit}
-                                                        </td>
-                                                        <td className="py-3 text-right">
-                                                            {flag && (
-                                                                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${flag.cls}`}>
-                                                                    {flag.label !== 'Normal' && <AlertTriangle className="h-3 w-3" />}
-                                                                    {flag.label}
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-
-                            {selected.template === 'cultivo' && (
-                                <div className="mt-5 space-y-4">
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <div>
-                                            <label className="mb-1 block text-xs font-medium text-slate-500">Microorganismo aislado</label>
-                                            <input defaultValue="Escherichia coli" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-xs font-medium text-slate-500">Recuento</label>
-                                            <input defaultValue="> 100,000 UFC/mL" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
-                                        </div>
-                                    </div>
-                                    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-                                        <p className="mb-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                            Antibiograma (S = Sensible · I = Intermedio · R = Resistente)
-                                        </p>
-                                        <div className="space-y-2">
-                                            {ANTIBIOTICS.map((ab) => (
-                                                <div key={ab} className="flex items-center justify-between text-sm">
-                                                    <span>{ab}</span>
-                                                    <div className="flex gap-1.5">
-                                                        {(['S', 'I', 'R'] as const).map((opt) => (
-                                                            <button
-                                                                key={opt}
-                                                                type="button"
-                                                                onClick={() => setSensitivity((prev) => ({ ...prev, [ab]: opt }))}
-                                                                className={`h-7 w-8 rounded-lg text-xs font-bold ${sensitivity[ab] === opt
-                                                                    ? opt === 'S'
-                                                                        ? 'bg-emerald-600 text-white'
-                                                                        : opt === 'I'
-                                                                            ? 'bg-amber-500 text-white'
-                                                                            : 'bg-rose-600 text-white'
-                                                                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                                                                    }`}
-                                                            >
-                                                                {opt}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="mt-6 flex items-center justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
-                                <button
-                                    onClick={() => setShowConfirm(true)}
-                                    className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
-                                >
-                                    Revisar y validar
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-                        <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
-                        Todos los estudios están validados. Revisa la pestaña <strong>Listos para entregar</strong>.
-                    </div>
-                )
+                    )}
+                </>
             )}
 
-            {/* PESTAÑA 2: LISTOS PARA ENTREGAR */}
-            {tab === 'listos' && (
+            {/* APARTADO 2: MICROBIOLOGÍA (EMPRESAS) */}
+            {area === 'microbiologia' && (
                 <div className="space-y-3">
-                    {readyList.map((item) => (
+                    {MICRO_RESULTS.map((item) => (
                         <div
                             key={item.id}
                             className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
                         >
                             <div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{item.id}</span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                        {item.id}
+                                    </span>
+                                    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                        {item.service}
+                                    </span>
                                     <span
-                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${item.status === 'entregado'
-                                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
-                                            : item.status === 'sin_recoger'
-                                                ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-                                                : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-200'
+                                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.status === 'certificado'
+                                                ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200'
+                                                : 'border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200'
                                             }`}
                                     >
-                                        {item.status === 'entregado'
-                                            ? 'Entregado'
-                                            : item.status === 'sin_recoger'
-                                                ? 'Sin recoger'
-                                                : 'Listo'}
+                                        <span
+                                            className={`h-1.5 w-1.5 rounded-full ${item.status === 'certificado' ? 'bg-emerald-500' : 'bg-rose-500'
+                                                }`}
+                                        />
+                                        {item.status === 'certificado' ? 'Certificado' : 'Hallazgo'}
                                     </span>
                                 </div>
-                                <p className="mt-1 text-base font-semibold text-slate-900 dark:text-white">{item.patient}</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">{item.study} · Entrega: {item.dueDate}</p>
+                                <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                                    <Building2 className="h-4 w-4 text-slate-400" />
+                                    {item.company} — <span className="font-normal text-slate-600 dark:text-slate-300">{item.point}</span>
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    {item.parameters} · Toma: {item.sampleDate} · {item.note}
+                                </p>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex items-center gap-2">
                                 <button
-                                    onClick={() => setPreviewOrder(buildPrintableOrder(item))}
-                                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                    onClick={() => setPreviewOrder(buildMicroPrintable(item))}
+                                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700"
                                 >
                                     <FileText className="h-3.5 w-3.5" /> PDF
                                 </button>
-                                <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-                                    <Mail className="h-3.5 w-3.5" /> Correo
-                                </button>
                                 <button
-                                    onClick={() => setPreviewOrder(buildPrintableOrder(item))}
-                                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                    onClick={() => setPreviewOrder(buildMicroPrintable(item))}
+                                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700"
                                 >
                                     <Printer className="h-3.5 w-3.5" /> Imprimir
                                 </button>
-                                {item.status !== 'entregado' && (
-                                    <button
-                                        onClick={() => markDelivered(item.id)}
-                                        className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95`}
-                                    >
-                                        Marcar entregado
-                                    </button>
-                                )}
                             </div>
                         </div>
                     ))}
@@ -447,4 +610,3 @@ export function ResultsPage() {
         </div>
     );
 }
-
