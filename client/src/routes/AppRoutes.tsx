@@ -6,6 +6,8 @@ import { DashboardPage } from '../pages/app/DashboardPage';
 import { SettingsPage } from '../pages/app/SettingsPage';
 import { CompanyPortalPage } from '../pages/CompanyPortalPage';
 import { PatientPortalPage } from '../pages/PatientPortalPage';
+import { OrdersPage } from '../pages/app/OrdersPage';
+
 
 
 
@@ -22,6 +24,7 @@ export function AppRoutes() {
                     element={<div className="p-8 text-center text-slate-500">Portal de Empresas — Microbiología (próximamente)</div>}
                 />
                 <Route path="/app" element={<AppLayout />}>
+                    <Route path="ordenes" element={<OrdersPage />} />
                     <Route index element={<DashboardPage />} />
                     <Route path="configuracion" element={<SettingsPage />} />
                     <Route
