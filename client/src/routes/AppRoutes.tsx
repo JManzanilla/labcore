@@ -11,7 +11,7 @@ import { ResultsPage } from '../pages/app/ResultsPage';
 import { MicrobiologyPage } from '../pages/app/MicrobiologyPage';
 import { MaquilaPage } from '../pages/app/MaquilaPage';
 import { SamplesPage } from '../pages/app/SamplesPage';
-
+import { CompaniesPage } from '../pages/app/CompaniesPage';
 
 
 
@@ -35,6 +35,7 @@ export function AppRoutes() {
                     <Route path="microbiologia" element={<MicrobiologyPage />} />
                     <Route path="maquila" element={<MaquilaPage />} />
                     <Route path="muestras" element={<SamplesPage />} />
+                    <Route path="empresas" element={<CompaniesPage />} />
                     <Route
                         path="*"
                         element={
