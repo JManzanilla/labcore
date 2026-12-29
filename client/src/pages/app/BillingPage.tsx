@@ -12,10 +12,13 @@ import {
     Truck,
     Building2,
 } from 'lucide-react';
+import { PriceCatalogTab } from '../../components/billing/PriceCatalogTab';
 
-type MainTab = 'cobros' | 'rentabilidad';
+
 type BillingStatus = 'por_cobrar' | 'pagado' | 'facturado';
 type FilterMode = 'todos' | 'por_cobrar' | 'pagado';
+type MainTab = 'cobros' | 'rentabilidad' | 'precios';
+
 
 interface BillingItem {
     id: string;
@@ -189,13 +192,15 @@ export function BillingPage() {
                     {([
                         { id: 'cobros', label: 'Cobros y Facturas' },
                         { id: 'rentabilidad', label: 'Rentabilidad y Gastos' },
+                        { id: 'precios', label: 'Catálogo y Precios' },
                     ] as const).map((t) => (
+
                         <button
                             key={t.id}
                             onClick={() => setMainTab(t.id)}
                             className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${mainTab === t.id
-                                    ? 'text-slate-900 dark:text-white'
-                                    : 'text-slate-500 dark:text-slate-400'
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-slate-500 dark:text-slate-400'
                                 }`}
                         >
                             {mainTab === t.id && (
@@ -233,8 +238,8 @@ export function BillingPage() {
                                     key={f.id}
                                     onClick={() => setFilter(f.id)}
                                     className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${filter === f.id
-                                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                                            : 'text-slate-500 dark:text-slate-400'
+                                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                                        : 'text-slate-500 dark:text-slate-400'
                                         }`}
                                 >
                                     {f.label}
@@ -330,91 +335,94 @@ export function BillingPage() {
                     </div>
                 </>
             )}
+            {mainTab === 'precios' && <PriceCatalogTab />}
+
 
             {/* PESTAÑA 2: RENTABILIDAD, INSUMOS Y MERMA */}
-            {mainTab === 'rentabilidad' && (
-                <div className="space-y-4">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {[
-                            { label: 'Ingresos totales', value: mxn(totalIncome), icon: DollarSign, iconCls: 'text-slate-400' },
-                            { label: 'Insumos y maquila', value: mxn(totalCost), icon: FlaskConical, iconCls: 'text-amber-500' },
-                            { label: 'Merma estimada', value: mxn(totalWaste), icon: AlertTriangle, iconCls: 'text-rose-500' },
-                            { label: `Ganancia neta (${marginPct}%)`, value: mxn(netProfit), icon: TrendingUp, iconCls: 'text-emerald-500' },
-                        ].map((card) => {
-                            const Icon = card.icon;
-                            return (
-                                <div
-                                    key={card.label}
-                                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
-                                        <Icon className={`h-4 w-4 ${card.iconCls}`} />
+            {
+                mainTab === 'rentabilidad' && (
+                    <div className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            {[
+                                { label: 'Ingresos totales', value: mxn(totalIncome), icon: DollarSign, iconCls: 'text-slate-400' },
+                                { label: 'Insumos y maquila', value: mxn(totalCost), icon: FlaskConical, iconCls: 'text-amber-500' },
+                                { label: 'Merma estimada', value: mxn(totalWaste), icon: AlertTriangle, iconCls: 'text-rose-500' },
+                                { label: `Ganancia neta (${marginPct}%)`, value: mxn(netProfit), icon: TrendingUp, iconCls: 'text-emerald-500' },
+                            ].map((card) => {
+                                const Icon = card.icon;
+                                return (
+                                    <div
+                                        key={card.label}
+                                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
+                                            <Icon className={`h-4 w-4 ${card.iconCls}`} />
+                                        </div>
+                                        <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">{card.value}</p>
                                     </div>
-                                    <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">{card.value}</p>
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                        <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-                            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                                Desglose por área y tipo de estudio
-                            </h2>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                                Estimación de referencia (en Fase 2 se conectará al consumo real de inventario).
-                            </p>
+                                );
+                            })}
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/40">
-                                        <th className="px-5 py-3 font-semibold">Área / Estudio</th>
-                                        <th className="px-5 py-3 text-right font-semibold">Ingreso</th>
-                                        <th className="px-5 py-3 text-right font-semibold">Insumos / Costo</th>
-                                        <th className="px-5 py-3 text-right font-semibold">Merma</th>
-                                        <th className="px-5 py-3 text-right font-semibold">Ganancia</th>
-                                        <th className="px-5 py-3 text-right font-semibold">Margen</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {REVENUE_BY_LINE.map((row) => {
-                                        const profit = row.income - row.cost - row.waste;
-                                        const pct = Math.round((profit / row.income) * 100);
-                                        return (
-                                            <tr key={row.label} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                                                <td className="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">
-                                                    <span className="inline-flex items-center gap-2">
-                                                        {row.label.includes('Maquila') ? (
-                                                            <Truck className="h-3.5 w-3.5 text-amber-500" />
-                                                        ) : row.label.includes('Microbiología') ? (
-                                                            <Building2 className="h-3.5 w-3.5 text-sky-500" />
-                                                        ) : (
-                                                            <FlaskConical className="h-3.5 w-3.5 text-slate-400" />
-                                                        )}
-                                                        {row.label}
-                                                    </span>
-                                                </td>
-                                                <td className="px-5 py-3.5 text-right font-medium text-slate-700 dark:text-slate-300">{mxn(row.income)}</td>
-                                                <td className="px-5 py-3.5 text-right text-slate-500">{mxn(row.cost)}</td>
-                                                <td className="px-5 py-3.5 text-right text-rose-600 dark:text-rose-400">{mxn(row.waste)}</td>
-                                                <td className="px-5 py-3.5 text-right font-bold text-emerald-700 dark:text-emerald-400">{mxn(profit)}</td>
-                                                <td className="px-5 py-3.5 text-right">
-                                                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                                                        {pct}%
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                            <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                                    Desglose por área y tipo de estudio
+                                </h2>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    Estimación de referencia (en Fase 2 se conectará al consumo real de inventario).
+                                </p>
+                            </div>
+
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead>
+                                        <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/40">
+                                            <th className="px-5 py-3 font-semibold">Área / Estudio</th>
+                                            <th className="px-5 py-3 text-right font-semibold">Ingreso</th>
+                                            <th className="px-5 py-3 text-right font-semibold">Insumos / Costo</th>
+                                            <th className="px-5 py-3 text-right font-semibold">Merma</th>
+                                            <th className="px-5 py-3 text-right font-semibold">Ganancia</th>
+                                            <th className="px-5 py-3 text-right font-semibold">Margen</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {REVENUE_BY_LINE.map((row) => {
+                                            const profit = row.income - row.cost - row.waste;
+                                            const pct = Math.round((profit / row.income) * 100);
+                                            return (
+                                                <tr key={row.label} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                                    <td className="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">
+                                                        <span className="inline-flex items-center gap-2">
+                                                            {row.label.includes('Maquila') ? (
+                                                                <Truck className="h-3.5 w-3.5 text-amber-500" />
+                                                            ) : row.label.includes('Microbiología') ? (
+                                                                <Building2 className="h-3.5 w-3.5 text-sky-500" />
+                                                            ) : (
+                                                                <FlaskConical className="h-3.5 w-3.5 text-slate-400" />
+                                                            )}
+                                                            {row.label}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-5 py-3.5 text-right font-medium text-slate-700 dark:text-slate-300">{mxn(row.income)}</td>
+                                                    <td className="px-5 py-3.5 text-right text-slate-500">{mxn(row.cost)}</td>
+                                                    <td className="px-5 py-3.5 text-right text-rose-600 dark:text-rose-400">{mxn(row.waste)}</td>
+                                                    <td className="px-5 py-3.5 text-right font-bold text-emerald-700 dark:text-emerald-400">{mxn(profit)}</td>
+                                                    <td className="px-5 py-3.5 text-right">
+                                                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                                            {pct}%
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )}
 
             {/* Toast Undo */}
             <AnimatePresence>
