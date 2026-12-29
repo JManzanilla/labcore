@@ -7,18 +7,19 @@ interface CatalogPriceRow {
     category: string;
     cost: number;
     marginPct: number;
+    publicPrice: number;
     companyPrice: number;
 }
 
 const INITIAL_PRICES: CatalogPriceRow[] = [
-    { id: '1', study: 'Biometría Hemática Completa', category: 'Sanguíneos', cost: 75, marginPct: 65, companyPrice: 180 },
-    { id: '2', study: 'Química Sanguínea 6 Elementos', category: 'Sanguíneos', cost: 110, marginPct: 60, companyPrice: 240 },
-    { id: '3', study: 'Perfil Lipídico', category: 'Sanguíneos', cost: 130, marginPct: 58, companyPrice: 270 },
-    { id: '4', study: 'Exudado Faríngeo', category: 'Exudados', cost: 85, marginPct: 62, companyPrice: 190 },
-    { id: '5', study: 'Urocultivo con Antibiograma', category: 'Urocultivos', cost: 160, marginPct: 55, companyPrice: 310 },
-    { id: '6', study: 'Coproparasitoscópico Simple', category: 'Copro', cost: 55, marginPct: 68, companyPrice: 140 },
-    { id: '7', study: 'Muestreo Agua (Alberca)', category: 'Microbiología', cost: 220, marginPct: 60, companyPrice: 480 },
-    { id: '8', study: 'Muestreo Alimentos / Hielo', category: 'Microbiología', cost: 260, marginPct: 58, companyPrice: 540 },
+    { id: '1', study: 'Biometría Hemática Completa', category: 'Sanguíneos', cost: 75, marginPct: 65, publicPrice: 215, companyPrice: 180 },
+    { id: '2', study: 'Química Sanguínea 6 Elementos', category: 'Sanguíneos', cost: 110, marginPct: 60, publicPrice: 275, companyPrice: 240 },
+    { id: '3', study: 'Perfil Lipídico', category: 'Sanguíneos', cost: 130, marginPct: 58, publicPrice: 310, companyPrice: 270 },
+    { id: '4', study: 'Exudado Faríngeo', category: 'Exudados', cost: 85, marginPct: 62, publicPrice: 225, companyPrice: 190 },
+    { id: '5', study: 'Urocultivo con Antibiograma', category: 'Urocultivos', cost: 160, marginPct: 55, publicPrice: 355, companyPrice: 310 },
+    { id: '6', study: 'Coproparasitoscópico Simple', category: 'Copro', cost: 55, marginPct: 68, publicPrice: 170, companyPrice: 140 },
+    { id: '7', study: 'Muestreo Agua (Alberca)', category: 'Microbiología', cost: 220, marginPct: 60, publicPrice: 550, companyPrice: 480 },
+    { id: '8', study: 'Muestreo Alimentos / Hielo', category: 'Microbiología', cost: 260, marginPct: 58, publicPrice: 620, companyPrice: 540 },
 ];
 
 const mxn = (n: number) =>
@@ -28,9 +29,35 @@ export function PriceCatalogTab() {
     const [rows, setRows] = useState<CatalogPriceRow[]>(INITIAL_PRICES);
     const [query, setQuery] = useState('');
 
-    const updateRow = (id: string, field: 'cost' | 'marginPct' | 'companyPrice', value: number) => {
+    const updateCostOrMargin = (id: string, field: 'cost' | 'marginPct', rawValue: number) => {
+        const val = Number.isNaN(rawValue) ? 0 : rawValue;
         setRows((prev) =>
-            prev.map((r) => (r.id === id ? { ...r, [field]: Number.isNaN(value) ? 0 : value } : r))
+            prev.map((r) => {
+                if (r.id !== id) return r;
+                const cost = field === 'cost' ? val : r.cost;
+                const marginPct = field === 'marginPct' ? Math.min(val, 95) : r.marginPct;
+                const publicPrice = Math.round(cost / Math.max(1 - marginPct / 100, 0.05));
+                return { ...r, cost, marginPct, publicPrice };
+            })
+        );
+    };
+
+    const updatePublicPrice = (id: string, rawValue: number) => {
+        const publicPrice = Number.isNaN(rawValue) ? 0 : rawValue;
+        setRows((prev) =>
+            prev.map((r) => {
+                if (r.id !== id) return r;
+                const marginPct =
+                    publicPrice > 0 ? Math.round(((publicPrice - r.cost) / publicPrice) * 100) : 0;
+                return { ...r, publicPrice, marginPct };
+            })
+        );
+    };
+
+    const updateCompanyPrice = (id: string, rawValue: number) => {
+        const companyPrice = Number.isNaN(rawValue) ? 0 : rawValue;
+        setRows((prev) =>
+            prev.map((r) => (r.id === id ? { ...r, companyPrice } : r))
         );
     };
 
@@ -50,7 +77,7 @@ export function PriceCatalogTab() {
                         Catálogo de Precios y Márgenes
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Ajusta el costo de insumos y el % de ganancia para calcular el precio al público automáticamente.
+                        Edita el % de margen o escribe el precio al público directo para redondearlo.
                     </p>
                 </div>
 
@@ -74,15 +101,14 @@ export function PriceCatalogTab() {
                             <th className="px-5 py-3 font-semibold">Categoría</th>
                             <th className="px-5 py-3 font-semibold">Costo (insumos)</th>
                             <th className="px-5 py-3 font-semibold">Margen %</th>
-                            <th className="px-5 py-3 text-right font-semibold">Precio público</th>
+                            <th className="px-5 py-3 font-semibold">Precio público</th>
                             <th className="px-5 py-3 font-semibold">Precio empresa</th>
                             <th className="px-5 py-3 text-right font-semibold">Ganancia</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {filtered.map((row) => {
-                            const publicPrice = Math.round(row.cost / Math.max(1 - row.marginPct / 100, 0.05));
-                            const profit = publicPrice - row.cost;
+                            const profit = row.publicPrice - row.cost;
                             return (
                                 <tr key={row.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                                     <td className="px-5 py-3 font-semibold text-slate-900 dark:text-white">
@@ -98,7 +124,7 @@ export function PriceCatalogTab() {
                                             type="number"
                                             min={0}
                                             value={row.cost}
-                                            onChange={(e) => updateRow(row.id, 'cost', Number(e.target.value))}
+                                            onChange={(e) => updateCostOrMargin(row.id, 'cost', Number(e.target.value))}
                                             className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs outline-none focus:border-sky-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800"
                                         />
                                     </td>
@@ -109,25 +135,34 @@ export function PriceCatalogTab() {
                                                 min={0}
                                                 max={95}
                                                 value={row.marginPct}
-                                                onChange={(e) => updateRow(row.id, 'marginPct', Number(e.target.value))}
+                                                onChange={(e) => updateCostOrMargin(row.id, 'marginPct', Number(e.target.value))}
                                                 className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs outline-none focus:border-sky-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800"
                                             />
                                             <span className="text-slate-400">%</span>
                                         </div>
                                     </td>
-                                    <td className="px-5 py-3 text-right font-bold text-slate-900 dark:text-white">
-                                        {mxn(publicPrice)}
+                                    <td className="px-5 py-3">
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={row.publicPrice}
+                                            onChange={(e) => updatePublicPrice(row.id, Number(e.target.value))}
+                                            className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 outline-none focus:border-sky-400 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                        />
                                     </td>
                                     <td className="px-5 py-3">
                                         <input
                                             type="number"
                                             min={0}
                                             value={row.companyPrice}
-                                            onChange={(e) => updateRow(row.id, 'companyPrice', Number(e.target.value))}
+                                            onChange={(e) => updateCompanyPrice(row.id, Number(e.target.value))}
                                             className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs outline-none focus:border-sky-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800"
                                         />
                                     </td>
-                                    <td className="px-5 py-3 text-right font-bold text-emerald-700 dark:text-emerald-400">
+                                    <td
+                                        className={`px-5 py-3 text-right font-bold ${profit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                                            }`}
+                                    >
                                         {mxn(profit)}
                                     </td>
                                 </tr>
