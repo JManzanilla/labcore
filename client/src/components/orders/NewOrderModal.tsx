@@ -233,8 +233,8 @@ export function NewOrderModal({ open, onClose, onSubmit }: NewOrderModalProps) {
                                             type="button"
                                             onClick={() => setKind(t.id)}
                                             className={`relative z-10 inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${kind === t.id
-                                                    ? 'text-slate-900 dark:text-white'
-                                                    : 'text-slate-500 dark:text-slate-400'
+                                                ? 'text-slate-900 dark:text-white'
+                                                : 'text-slate-500 dark:text-slate-400'
                                                 }`}
                                         >
                                             {kind === t.id && (
@@ -300,8 +300,8 @@ export function NewOrderModal({ open, onClose, onSubmit }: NewOrderModalProps) {
                                                 type="button"
                                                 onClick={() => setUrgent((u) => !u)}
                                                 className={`mt-4 inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${urgent
-                                                        ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200'
-                                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                                    ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200'
+                                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                                     }`}
                                             >
                                                 <AlertTriangle className="h-3.5 w-3.5" />
@@ -381,14 +381,14 @@ export function NewOrderModal({ open, onClose, onSubmit }: NewOrderModalProps) {
                                                                                             type="button"
                                                                                             onClick={() => toggleStudy(study)}
                                                                                             className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition ${checked
-                                                                                                    ? 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-200'
-                                                                                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                                                                                                ? 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-200'
+                                                                                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                                                                                                 }`}
                                                                                         >
                                                                                             <span
                                                                                                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked
-                                                                                                        ? 'border-sky-600 bg-sky-600 text-white'
-                                                                                                        : 'border-slate-300 dark:border-slate-600'
+                                                                                                    ? 'border-sky-600 bg-sky-600 text-white'
+                                                                                                    : 'border-slate-300 dark:border-slate-600'
                                                                                                     }`}
                                                                                             >
                                                                                                 {checked && <Check className="h-3 w-3" />}
@@ -472,8 +472,8 @@ export function NewOrderModal({ open, onClose, onSubmit }: NewOrderModalProps) {
                                                             type="button"
                                                             onClick={() => toggleService(srv.id)}
                                                             className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${active
-                                                                    ? 'border-sky-300 bg-sky-50 dark:border-sky-500/40 dark:bg-sky-500/15'
-                                                                    : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900'
+                                                                ? 'border-sky-300 bg-sky-50 dark:border-sky-500/40 dark:bg-sky-500/15'
+                                                                : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900'
                                                                 }`}
                                                         >
                                                             <Icon
@@ -542,7 +542,7 @@ export function NewOrderModal({ open, onClose, onSubmit }: NewOrderModalProps) {
                                     </button>
                                     <button
                                         type="submit"
-                                        className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-700"
+                                        className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition hover:scale-[1.03] hover:bg-sky-700 active:scale-[0.97]"
                                     >
                                         {kind === 'paciente' ? 'Crear orden' : 'Agendar servicio'}
                                     </button>

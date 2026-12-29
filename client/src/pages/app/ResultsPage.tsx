@@ -225,8 +225,8 @@ export function ResultsPage() {
                             key={a.id}
                             onClick={() => setArea(a.id)}
                             className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${area === a.id
-                                    ? 'text-slate-900 dark:text-white'
-                                    : 'text-slate-500 dark:text-slate-400'
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-slate-500 dark:text-slate-400'
                                 }`}
                         >
                             {area === a.id && (
@@ -400,7 +400,7 @@ export function ResultsPage() {
                                     <div className="mt-6 flex items-center justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
                                         <button
                                             onClick={() => setShowConfirm(true)}
-                                            className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
+                                            className={` transition hover:scale-[1.03] active:scale-[0.97]rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
                                         >
                                             Revisar y validar
                                         </button>
@@ -463,7 +463,7 @@ export function ResultsPage() {
                                         {item.status !== 'entregado' && (
                                             <button
                                                 onClick={() => markDelivered(item.id)}
-                                                className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95`}
+                                                className={`rounded-xl bg-gradient-to-r transition hover:scale-[1.03] active:scale-[0.97] ${brand.gradient} px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95`}
                                             >
                                                 Marcar entregado
                                             </button>
@@ -494,8 +494,8 @@ export function ResultsPage() {
                                     </span>
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.status === 'certificado'
-                                                ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200'
-                                                : 'border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200'
+                                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200'
+                                            : 'border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200'
                                             }`}
                                     >
                                         <span
@@ -590,7 +590,7 @@ export function ResultsPage() {
                                 </button>
                                 <button
                                     onClick={confirmValidate}
-                                    className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-xs font-semibold text-white hover:opacity-95`}
+                                    className={`rounded-xl bg-gradient-to-r  transition hover:scale-[1.03] active:scale-[0.97] ${brand.gradient} px-4 py-2 text-xs font-semibold text-white hover:opacity-95`}
                                 >
                                     Confirmar y enviar a Listos
                                 </button>

@@ -46,7 +46,8 @@ export function Topbar({ title, theme, onToggleTheme, preset }: TopbarProps) {
 
                     <button
                         onClick={() => setOpenNewOrder(true)}
-                        className={`flex items-center gap-1.5 rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:opacity-95`}
+                        className={`flex items-center gap-1.5 rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:scale-[1.03] hover:opacity-95 active:scale-[0.97]`}
+
                     >
                         <Plus className="h-4 w-4" />
                         Nueva Orden
