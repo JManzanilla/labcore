@@ -9,6 +9,7 @@ import { PatientPortalPage } from '../pages/PatientPortalPage';
 import { OrdersPage } from '../pages/app/OrdersPage';
 import { ResultsPage } from '../pages/app/ResultsPage';
 import { MicrobiologyPage } from '../pages/app/MicrobiologyPage';
+import { MaquilaPage } from '../pages/app/MaquilaPage';
 
 
 
@@ -32,6 +33,7 @@ export function AppRoutes() {
                     <Route path="configuracion" element={<SettingsPage />} />
                     <Route path="resultados" element={<ResultsPage />} />
                     <Route path="microbiologia" element={<MicrobiologyPage />} />
+                    <Route path="maquila" element={<MaquilaPage />} />
                     <Route
                         path="*"
                         element={
