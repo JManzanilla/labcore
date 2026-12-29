@@ -1,0 +1,450 @@
+import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { FileText, Mail, Printer, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
+import type { ResultTemplateType } from '../../data/studyCatalog';
+import {
+    PrintReportPreviewModal,
+    type PrintableOrder,
+    type PrintableResultRow,
+} from '../../components/results/PrintReportPreviewModal';
+
+interface ResultOrder {
+    id: string;
+    patient: string;
+    study: string;
+    template: ResultTemplateType;
+    dueDate: string;
+    status: 'por_validar' | 'listo' | 'sin_recoger' | 'entregado';
+}
+
+const INITIAL_RESULTS: ResultOrder[] = [
+    { id: '#ORD-2026-4819', patient: 'Sofía Méndez Ríos', study: 'Biometría Hemática Completa', template: 'numerico', dueDate: '29 Dic', status: 'por_validar' },
+    { id: '#ORD-2026-4877', patient: 'Laura Sánchez', study: 'Urocultivo con Antibiograma', template: 'cultivo', dueDate: '29 Dic', status: 'por_validar' },
+    { id: '#ORD-2026-4882', patient: 'Diego Morales', study: 'Coproparasitoscópico Simple', template: 'cualitativo', dueDate: '27 Dic', status: 'sin_recoger' },
+];
+
+const NUMERIC_ROWS = [
+    { param: 'Glucosa en ayuno', unit: 'mg/dL', min: 70, max: 100, defaultValue: '92' },
+    { param: 'Hemoglobina', unit: 'g/dL', min: 12, max: 16, defaultValue: '11.2' },
+    { param: 'Leucocitos', unit: 'x10³/µL', min: 4.5, max: 11, defaultValue: '7.4' },
+    { param: 'Plaquetas', unit: 'x10³/µL', min: 150, max: 450, defaultValue: '245' },
+];
+
+const ANTIBIOTICS = ['Amoxicilina', 'Ciprofloxacino', 'Nitrofurantoína', 'Ceftriaxona'];
+
+export function ResultsPage() {
+    const { preset, labName, logoUrl } = useOutletContext<{
+        preset: BrandPreset;
+        labName: string;
+        logoUrl: string | null;
+    }>();
+    const brand = BRAND_PRESETS[preset];
+
+    const [tab, setTab] = useState<'por_validar' | 'listos'>('por_validar');
+    const [results, setResults] = useState<ResultOrder[]>(INITIAL_RESULTS);
+    const [selectedId, setSelectedId] = useState<string>(INITIAL_RESULTS[0].id);
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [previewOrder, setPreviewOrder] = useState<PrintableOrder | null>(null);
+
+    const [numericValues, setNumericValues] = useState<Record<string, string>>(
+        Object.fromEntries(NUMERIC_ROWS.map((r) => [r.param, r.defaultValue]))
+    );
+    const [sensitivity, setSensitivity] = useState<Record<string, 'S' | 'I' | 'R'>>({
+        Amoxicilina: 'R',
+        Ciprofloxacino: 'S',
+        Nitrofurantoína: 'S',
+        Ceftriaxona: 'S',
+    });
+
+    const pendingList = results.filter((r) => r.status === 'por_validar');
+    const readyList = results.filter((r) => r.status !== 'por_validar');
+    const selected = pendingList.find((r) => r.id === selectedId) ?? pendingList[0] ?? null;
+
+    const getFlag = (val: string, min: number, max: number) => {
+        const num = Number(val);
+        if (Number.isNaN(num) || val === '') return null;
+        if (num < min) return { label: 'Bajo' as const, cls: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200' };
+        if (num > max) return { label: 'Alto' as const, cls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200' };
+        return { label: 'Normal' as const, cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200' };
+    };
+
+    const buildPrintableOrder = (item: ResultOrder): PrintableOrder => {
+        let rows: PrintableResultRow[] = [];
+        let category = 'Estudios Sanguíneos';
+
+        if (item.template === 'numerico') {
+            category = 'Estudios Sanguíneos';
+            rows = NUMERIC_ROWS.map((row) => {
+                const value = numericValues[row.param] ?? row.defaultValue;
+                const flag = getFlag(value, row.min, row.max);
+                return {
+                    parameter: row.param,
+                    value,
+                    unit: row.unit,
+                    referenceRange: `${row.min} – ${row.max} ${row.unit}`,
+                    status: flag?.label ?? 'Normal',
+                };
+            });
+        } else if (item.template === 'cultivo') {
+            category = 'Urocultivos y Orina';
+            rows = [
+                { parameter: 'Microorganismo aislado', value: 'Escherichia coli', referenceRange: 'Negativo', status: 'Positivo' },
+                { parameter: 'Recuento', value: '> 100,000 UFC/mL', referenceRange: '< 10,000 UFC/mL', status: 'Alto' },
+                ...ANTIBIOTICS.map((ab) => ({
+                    parameter: `Antibiograma · ${ab}`,
+                    value:
+                        sensitivity[ab] === 'S'
+                            ? 'Sensible (S)'
+                            : sensitivity[ab] === 'I'
+                                ? 'Intermedio (I)'
+                                : 'Resistente (R)',
+                    referenceRange: 'S = Sensible · I = Intermedio · R = Resistente',
+                    status: (sensitivity[ab] === 'R' ? 'Positivo' : 'Normal') as PrintableResultRow['status'],
+                })),
+            ];
+        } else {
+            category = 'Coproparasitoscópico y Heces';
+            rows = [
+                { parameter: 'Quistes / Trofozoítos', value: 'No se observaron', referenceRange: 'Negativo', status: 'Normal' },
+                { parameter: 'Huevos / Larvas', value: 'No se observaron', referenceRange: 'Negativo', status: 'Normal' },
+            ];
+        }
+
+        return {
+            folio: item.id,
+            patientName: item.patient,
+            sampleDate: item.dueDate,
+            reportDate: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
+            category,
+            studyName: item.study,
+            rows,
+        };
+    };
+
+    const confirmValidate = () => {
+        if (!selected) return;
+        setResults((prev) =>
+            prev.map((r) => (r.id === selected.id ? { ...r, status: 'listo' } : r))
+        );
+        setShowConfirm(false);
+        setTab('listos');
+    };
+
+    const markDelivered = (id: string) => {
+        setResults((prev) =>
+            prev.map((r) => (r.id === id ? { ...r, status: 'entregado' } : r))
+        );
+    };
+
+    return (
+        <div className="space-y-5">
+            {/* Pestañas animadas */}
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                {([
+                    { id: 'por_validar', label: `Por validar (${pendingList.length})` },
+                    { id: 'listos', label: `Listos para entregar (${readyList.length})` },
+                ] as const).map((t) => (
+                    <button
+                        key={t.id}
+                        onClick={() => setTab(t.id)}
+                        className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${tab === t.id ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                    >
+                        {tab === t.id && (
+                            <motion.span
+                                layoutId="results-tab-pill"
+                                transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                                className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-slate-900"
+                            />
+                        )}
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+
+            {/* PESTAÑA 1: POR VALIDAR */}
+            {tab === 'por_validar' && (
+                selected ? (
+                    <div className="grid gap-6 lg:grid-cols-3">
+                        <div className="space-y-3">
+                            {pendingList.map((item) => (
+                                <button
+                                    key={item.id}
+                                    onClick={() => setSelectedId(item.id)}
+                                    className={`w-full rounded-2xl border p-4 text-left transition ${selected.id === item.id
+                                        ? 'border-sky-400 bg-white ring-2 ring-sky-100 dark:border-sky-500 dark:bg-slate-900 dark:ring-sky-900/40'
+                                        : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                                        }`}
+                                >
+                                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{item.id}</span>
+                                    <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{item.patient}</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.study}</p>
+                                    <p className="mt-1.5 text-[11px] text-slate-400">Entrega: {item.dueDate}</p>
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+                            <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    {selected.id} · Plantilla: <span className="capitalize">{selected.template}</span>
+                                </p>
+                                <h2 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">{selected.study}</h2>
+                                <p className="text-sm text-slate-600 dark:text-slate-300">Paciente: {selected.patient}</p>
+                            </div>
+
+                            {selected.template === 'numerico' && (
+                                <div className="mt-5 overflow-x-auto">
+                                    <table className="w-full text-left text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                                                <th className="pb-2">Parámetro</th>
+                                                <th className="pb-2">Resultado</th>
+                                                <th className="pb-2">Referencia</th>
+                                                <th className="pb-2 text-right">Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                            {NUMERIC_ROWS.map((row) => {
+                                                const val = numericValues[row.param] ?? '';
+                                                const flag = getFlag(val, row.min, row.max);
+                                                return (
+                                                    <tr key={row.param}>
+                                                        <td className="py-3 font-medium">{row.param}</td>
+                                                        <td className="py-3">
+                                                            <div className="flex items-center gap-2">
+                                                                <input
+                                                                    type="number"
+                                                                    step="0.1"
+                                                                    value={val}
+                                                                    onChange={(e) =>
+                                                                        setNumericValues((prev) => ({ ...prev, [row.param]: e.target.value }))
+                                                                    }
+                                                                    className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-sm outline-none focus:border-sky-400 dark:border-slate-700 dark:bg-slate-800"
+                                                                />
+                                                                <span className="text-xs text-slate-500">{row.unit}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-3 text-xs text-slate-500">
+                                                            {row.min} – {row.max} {row.unit}
+                                                        </td>
+                                                        <td className="py-3 text-right">
+                                                            {flag && (
+                                                                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${flag.cls}`}>
+                                                                    {flag.label !== 'Normal' && <AlertTriangle className="h-3 w-3" />}
+                                                                    {flag.label}
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {selected.template === 'cultivo' && (
+                                <div className="mt-5 space-y-4">
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-slate-500">Microorganismo aislado</label>
+                                            <input defaultValue="Escherichia coli" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-slate-500">Recuento</label>
+                                            <input defaultValue="> 100,000 UFC/mL" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                                        </div>
+                                    </div>
+                                    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                                        <p className="mb-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                            Antibiograma (S = Sensible · I = Intermedio · R = Resistente)
+                                        </p>
+                                        <div className="space-y-2">
+                                            {ANTIBIOTICS.map((ab) => (
+                                                <div key={ab} className="flex items-center justify-between text-sm">
+                                                    <span>{ab}</span>
+                                                    <div className="flex gap-1.5">
+                                                        {(['S', 'I', 'R'] as const).map((opt) => (
+                                                            <button
+                                                                key={opt}
+                                                                type="button"
+                                                                onClick={() => setSensitivity((prev) => ({ ...prev, [ab]: opt }))}
+                                                                className={`h-7 w-8 rounded-lg text-xs font-bold ${sensitivity[ab] === opt
+                                                                    ? opt === 'S'
+                                                                        ? 'bg-emerald-600 text-white'
+                                                                        : opt === 'I'
+                                                                            ? 'bg-amber-500 text-white'
+                                                                            : 'bg-rose-600 text-white'
+                                                                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                                                                    }`}
+                                                            >
+                                                                {opt}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="mt-6 flex items-center justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+                                <button
+                                    onClick={() => setShowConfirm(true)}
+                                    className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
+                                >
+                                    Revisar y validar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                        <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
+                        Todos los estudios están validados. Revisa la pestaña <strong>Listos para entregar</strong>.
+                    </div>
+                )
+            )}
+
+            {/* PESTAÑA 2: LISTOS PARA ENTREGAR */}
+            {tab === 'listos' && (
+                <div className="space-y-3">
+                    {readyList.map((item) => (
+                        <div
+                            key={item.id}
+                            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                        >
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{item.id}</span>
+                                    <span
+                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${item.status === 'entregado'
+                                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
+                                            : item.status === 'sin_recoger'
+                                                ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                                                : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-200'
+                                            }`}
+                                    >
+                                        {item.status === 'entregado'
+                                            ? 'Entregado'
+                                            : item.status === 'sin_recoger'
+                                                ? 'Sin recoger'
+                                                : 'Listo'}
+                                    </span>
+                                </div>
+                                <p className="mt-1 text-base font-semibold text-slate-900 dark:text-white">{item.patient}</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">{item.study} · Entrega: {item.dueDate}</p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    onClick={() => setPreviewOrder(buildPrintableOrder(item))}
+                                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                >
+                                    <FileText className="h-3.5 w-3.5" /> PDF
+                                </button>
+                                <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                                    <Mail className="h-3.5 w-3.5" /> Correo
+                                </button>
+                                <button
+                                    onClick={() => setPreviewOrder(buildPrintableOrder(item))}
+                                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                                >
+                                    <Printer className="h-3.5 w-3.5" /> Imprimir
+                                </button>
+                                {item.status !== 'entregado' && (
+                                    <button
+                                        onClick={() => markDelivered(item.id)}
+                                        className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95`}
+                                    >
+                                        Marcar entregado
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Modal de resumen antes de validar */}
+            <AnimatePresence>
+                {showConfirm && selected && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.96, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.96, opacity: 0 }}
+                            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+                        >
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <h3 className="text-base font-bold text-slate-900 dark:text-white">Confirmar resultados</h3>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                        {selected.patient} · {selected.study}
+                                    </p>
+                                </div>
+                                <button onClick={() => setShowConfirm(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+
+                            <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs dark:bg-slate-800/60">
+                                {selected.template === 'numerico' ? (
+                                    NUMERIC_ROWS.map((row) => {
+                                        const val = numericValues[row.param] ?? '';
+                                        const flag = getFlag(val, row.min, row.max);
+                                        return (
+                                            <div key={row.param} className="flex items-center justify-between">
+                                                <span className="text-slate-600 dark:text-slate-300">{row.param}</span>
+                                                <span className="font-semibold text-slate-900 dark:text-white">
+                                                    {val} {row.unit} {flag && flag.label !== 'Normal' ? `(${flag.label})` : ''}
+                                                </span>
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    <p className="text-slate-600 dark:text-slate-300">
+                                        Antibiograma listo para firma y generación de PDF.
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="mt-5 flex justify-end gap-2">
+                                <button
+                                    onClick={() => setShowConfirm(false)}
+                                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                                >
+                                    Volver a revisar
+                                </button>
+                                <button
+                                    onClick={confirmValidate}
+                                    className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-xs font-semibold text-white hover:opacity-95`}
+                                >
+                                    Confirmar y enviar a Listos
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Vista previa / impresión del reporte clínico */}
+            <PrintReportPreviewModal
+                order={previewOrder}
+                labName={labName}
+                logoUrl={logoUrl}
+                onClose={() => setPreviewOrder(null)}
+            />
+        </div>
+    );
+}
+

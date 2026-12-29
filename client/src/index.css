@@ -14,3 +14,34 @@ body {
   background-color: var(--bg-app);
   color: var(--text-main);
 }
+@media print {
+  @page {
+    size: letter;
+    margin: 14mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #print-report,
+  #print-report * {
+    visibility: visible;
+  }
+
+  #print-report {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    background: white !important;
+    color: #0f172a !important;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

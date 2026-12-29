@@ -7,6 +7,8 @@ import { SettingsPage } from '../pages/app/SettingsPage';
 import { CompanyPortalPage } from '../pages/CompanyPortalPage';
 import { PatientPortalPage } from '../pages/PatientPortalPage';
 import { OrdersPage } from '../pages/app/OrdersPage';
+import { ResultsPage } from '../pages/app/ResultsPage';
+
 
 
 
@@ -27,6 +29,7 @@ export function AppRoutes() {
                     <Route path="ordenes" element={<OrdersPage />} />
                     <Route index element={<DashboardPage />} />
                     <Route path="configuracion" element={<SettingsPage />} />
+                    <Route path="resultados" element={<ResultsPage />} />
                     <Route
                         path="*"
                         element={
