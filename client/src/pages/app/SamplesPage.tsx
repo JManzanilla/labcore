@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     TestTube2,
@@ -8,6 +9,7 @@ import {
     RotateCcw,
     Link2,
 } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 
 type SampleStatus = 'pendiente' | 'tomada' | 'en_lab';
 type FilterMode = 'todos' | 'pendiente' | 'tomada';
@@ -85,6 +87,9 @@ const STATUS_META: Record<SampleStatus, { label: string; dot: string; cls: strin
 };
 
 export function SamplesPage() {
+    const { preset } = useOutletContext<{ preset: BrandPreset }>();
+    const brand = BRAND_PRESETS[preset];
+
     const [samples, setSamples] = useState<SampleItem[]>(INITIAL_SAMPLES);
     const [filter, setFilter] = useState<FilterMode>('todos');
     const [search, setSearch] = useState('');
@@ -166,8 +171,8 @@ export function SamplesPage() {
                             key={t.id}
                             onClick={() => setFilter(t.id)}
                             className={`relative z-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${filter === t.id
-                                    ? 'text-slate-900 dark:text-white'
-                                    : 'text-slate-500 dark:text-slate-400'
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-slate-500 dark:text-slate-400'
                                 }`}
                         >
                             {filter === t.id && (
@@ -195,7 +200,7 @@ export function SamplesPage() {
                     return (
                         <div
                             key={card.label}
-                            className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
+                            className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -218,7 +223,7 @@ export function SamplesPage() {
                     return (
                         <div
                             key={s.sampleId}
-                            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                         >
                             <div className="space-y-1.5">
                                 <div className="flex flex-wrap items-center gap-2">
@@ -302,3 +307,4 @@ export function SamplesPage() {
         </div>
     );
 }
+

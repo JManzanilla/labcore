@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Building2,
-    Calendar,
     Droplets,
     Utensils,
     Sparkles,
@@ -11,13 +10,11 @@ import {
     CheckCircle2,
     AlertTriangle,
     FlaskConical,
-    ChevronDown,
-    ChevronUp,
     RotateCcw,
     Search,
 } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 import { SamplingCalendarTab } from '../../components/microbiology/SamplingCalendarTab';
-
 
 type ServiceType = 'alimentos' | 'superficies' | 'agua' | 'clinico';
 type SampleStatus = 'programado' | 'proceso' | 'hallazgo' | 'certificado';
@@ -122,20 +119,15 @@ const STATUS_META: Record<SampleStatus, { label: string; dot: string; cls: strin
     },
 };
 
-function getCompanyStatus(samples: CompanySample[]): SampleStatus {
-    if (samples.some((s) => s.status === 'hallazgo')) return 'hallazgo';
-    if (samples.some((s) => s.status === 'proceso')) return 'proceso';
-    if (samples.some((s) => s.status === 'programado')) return 'programado';
-    return 'certificado';
-}
-
 export function MicrobiologyPage() {
     const navigate = useNavigate();
+    const { preset } = useOutletContext<{ preset: BrandPreset }>();
+    const brand = BRAND_PRESETS[preset];
+
     const [view, setView] = useState<'empresas' | 'calendario'>('empresas');
     const [accounts, setAccounts] = useState<CompanyAccount[]>(INITIAL_ACCOUNTS);
     const [filter, setFilter] = useState<FilterMode>('todos');
     const [search, setSearch] = useState('');
-    const [expandedId, setExpandedId] = useState<string | null>('EMP-01');
     const [undoState, setUndoState] = useState<{
         companyId: string;
         sampleId: string;
@@ -145,7 +137,11 @@ export function MicrobiologyPage() {
 
     const isFullPackage = (acc: CompanyAccount) => acc.services.length === 4;
 
-    const filtered = accounts.filter((acc) => {
+    const allRows = accounts.flatMap((acc) =>
+        acc.samples.map((sample) => ({ acc, sample }))
+    );
+
+    const filteredRows = allRows.filter(({ acc, sample }) => {
         const matchesFilter =
             filter === 'completo'
                 ? isFullPackage(acc)
@@ -157,11 +153,9 @@ export function MicrobiologyPage() {
             !q ||
             acc.name.toLowerCase().includes(q) ||
             acc.businessType.toLowerCase().includes(q) ||
-            acc.samples.some(
-                (s) =>
-                    s.id.toLowerCase().includes(q) ||
-                    s.point.toLowerCase().includes(q)
-            );
+            sample.id.toLowerCase().includes(q) ||
+            sample.point.toLowerCase().includes(q) ||
+            sample.parameters.toLowerCase().includes(q);
         return matchesFilter && matchesSearch;
     });
 
@@ -221,237 +215,168 @@ export function MicrobiologyPage() {
 
     return (
         <div className="space-y-4">
-            {/* Barra superior idéntica a Órdenes */}
+            {/* Barra superior alineada igual que Facturación & Caja */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-                <div className="relative w-full max-w-xs">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Buscar empresa, folio o punto..."
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-slate-300 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                    />
-                </div>
-                {/* Selector de vista */}
-                <div className="mb-4 inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
-                    <button
-                        onClick={() => setView('empresas')}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === 'empresas'
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                            : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-                            }`}
-                    >
-                        Empresas
-                    </button>
-                    <button
-                        onClick={() => setView('calendario')}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === 'calendario'
-                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                            : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-                            }`}
-                    >
-                        Calendario de muestreos
-                    </button>
-                </div>
-
-                {/* Contenido */}
-                {view === 'calendario' ? (
-                    <SamplingCalendarTab />
-                ) : (
-                    <>
-                        {/* Aquí va tal cual lo que ya tenías de tarjetas por empresa y filtros */}
-                    </>
-                )}
-
                 <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
                     {([
-                        { id: 'todos', label: 'Todos' },
-                        { id: 'completo', label: 'Paquete completo' },
-                        { id: 'servicio', label: 'Por servicio' },
-                    ] as const).map((t) => (
+                        { id: 'empresas', label: 'Empresas' },
+                        { id: 'calendario', label: 'Calendario de muestreos' },
+                    ] as const).map((tab) => (
                         <button
-                            key={t.id}
-                            onClick={() => setFilter(t.id)}
-                            className={`relative z-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${filter === t.id
+                            key={tab.id}
+                            onClick={() => setView(tab.id)}
+                            className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${view === tab.id
                                 ? 'text-slate-900 dark:text-white'
                                 : 'text-slate-500 dark:text-slate-400'
                                 }`}
                         >
-                            {filter === t.id && (
+                            {view === tab.id && (
                                 <motion.span
-                                    layoutId="company-filter-pill"
+                                    layoutId="micro-view-pill"
                                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                                     className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-slate-900"
                                 />
                             )}
-                            {t.label}
+                            {tab.label}
                         </button>
                     ))}
                 </div>
-            </div>
 
-            {/* Tarjetas resumen sobrias */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                    { label: 'Empresas activas', value: counts.empresas, icon: Building2, tone: 'text-slate-900 dark:text-white', iconCls: 'text-slate-400' },
-                    { label: 'Muestras en proceso', value: counts.proceso, icon: FlaskConical, tone: 'text-slate-900 dark:text-white', iconCls: 'text-sky-500' },
-                    { label: 'Con hallazgo', value: counts.hallazgo, icon: AlertTriangle, tone: 'text-rose-600 dark:text-rose-400', iconCls: 'text-rose-500' },
-                    { label: 'Certificados listos', value: counts.certificado, icon: CheckCircle2, tone: 'text-slate-900 dark:text-white', iconCls: 'text-emerald-500' },
-                ].map((card) => {
-                    const Icon = card.icon;
-                    return (
-                        <div
-                            key={card.label}
-                            className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
-                        >
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    {card.label}
-                                </span>
-                                <Icon className={`h-4 w-4 ${card.iconCls}`} />
-                            </div>
-                            <p className={`mt-1.5 text-2xl font-bold ${card.tone}`}>{card.value}</p>
+                {view === 'empresas' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="relative w-64">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Buscar empresa, folio o punto..."
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-sky-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            />
                         </div>
-                    );
-                })}
+
+                        <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                            {([
+                                { id: 'todos', label: 'Todos' },
+                                { id: 'completo', label: 'Paquete completo' },
+                                { id: 'servicio', label: 'Por servicio' },
+                            ] as const).map((t) => (
+                                <button
+                                    key={t.id}
+                                    onClick={() => setFilter(t.id)}
+                                    className={`relative z-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${filter === t.id
+                                        ? 'text-slate-900 dark:text-white'
+                                        : 'text-slate-500 dark:text-slate-400'
+                                        }`}
+                                >
+                                    {filter === t.id && (
+                                        <motion.span
+                                            layoutId="company-filter-pill"
+                                            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                                            className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-slate-900"
+                                        />
+                                    )}
+                                    {t.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
 
-            {/* 1 tarjeta = 1 empresa */}
-            <div className="space-y-3">
-                {filtered.map((acc) => {
-                    const isOpen = expandedId === acc.id;
-                    const overallStatus = getCompanyStatus(acc.samples);
-                    const st = STATUS_META[overallStatus];
-                    const full = isFullPackage(acc);
-
-                    return (
-                        <div
-                            key={acc.id}
-                            className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                        >
-                            <button
-                                type="button"
-                                onClick={() => setExpandedId(isOpen ? null : acc.id)}
-                                className="flex w-full flex-wrap items-center justify-between gap-4 p-5 text-left transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                            >
-                                <div className="space-y-2">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                            {acc.name}
+            {view === 'calendario' ? (
+                <SamplingCalendarTab />
+            ) : (
+                <>
+                    {/* Tarjetas resumen */}
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {[
+                            { label: 'Empresas activas', value: counts.empresas, icon: Building2, tone: 'text-slate-900 dark:text-white', iconCls: 'text-slate-400' },
+                            { label: 'Muestras en proceso', value: counts.proceso, icon: FlaskConical, tone: 'text-slate-900 dark:text-white', iconCls: 'text-sky-500' },
+                            { label: 'Con hallazgo', value: counts.hallazgo, icon: AlertTriangle, tone: 'text-rose-600 dark:text-rose-400', iconCls: 'text-rose-500' },
+                            { label: 'Certificados listos', value: counts.certificado, icon: CheckCircle2, tone: 'text-slate-900 dark:text-white', iconCls: 'text-emerald-500' },
+                        ].map((card) => {
+                            const Icon = card.icon;
+                            return (
+                                <div
+                                    key={card.label}
+                                    className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                            {card.label}
                                         </span>
-                                        <span className="text-xs text-slate-400">· {acc.businessType}</span>
-                                        {full && (
-                                            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                                                Paquete completo
+                                        <Icon className={`h-4 w-4 ${card.iconCls}`} />
+                                    </div>
+                                    <p className={`mt-1.5 text-2xl font-bold ${card.tone}`}>{card.value}</p>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* 1 tarjeta = 1 muestra/estudio */}
+                    <div className="space-y-3">
+                        {filteredRows.map(({ acc, sample }) => {
+                            const sMeta = STATUS_META[sample.status];
+                            const srvMeta = SERVICE_META[sample.service];
+                            const SrvIcon = srvMeta.icon;
+
+                            return (
+                                <div
+                                    key={sample.id}
+                                    className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
+                                >
+                                    <div className="space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                                {sample.id}
                                             </span>
-                                        )}
-                                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cls}`}>
-                                            {overallStatus === 'hallazgo' ? (
-                                                <AlertTriangle className="h-3 w-3" />
-                                            ) : (
-                                                <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
-                                            )}
-                                            {st.label}
-                                        </span>
-                                    </div>
-
-                                    {/* Servicios en chips neutros limpios */}
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        {acc.services.map((srv) => {
-                                            const meta = SERVICE_META[srv];
-                                            const Icon = meta.icon;
-                                            return (
-                                                <span
-                                                    key={srv}
-                                                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                                >
-                                                    <Icon className="h-3 w-3 text-slate-400" />
-                                                    {meta.label}
-                                                </span>
-                                            );
-                                        })}
-                                        <span className="ml-1 inline-flex items-center gap-1 text-[11px] text-slate-400">
-                                            <Calendar className="h-3 w-3" />
-                                            Próx. toma: {acc.nextDate}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                                    <span>
-                                        {acc.samples.length} {acc.samples.length === 1 ? 'estudio' : 'estudios'}
-                                    </span>
-                                    {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                </div>
-                            </button>
-
-                            {/* Detalle desplegable */}
-                            <AnimatePresence initial={false}>
-                                {isOpen && (
-                                    <motion.div
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: 'auto', opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        className="overflow-hidden border-t border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/30"
-                                    >
-                                        <div className="divide-y divide-slate-200/70 px-5 py-2 dark:divide-slate-800">
-                                            {acc.samples.map((sample) => {
-                                                const sMeta = STATUS_META[sample.status];
-                                                const srvMeta = SERVICE_META[sample.service];
-                                                return (
-                                                    <div
-                                                        key={sample.id}
-                                                        className="flex flex-wrap items-center justify-between gap-3 py-3"
-                                                    >
-                                                        <div className="space-y-0.5">
-                                                            <div className="flex flex-wrap items-center gap-2">
-                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                                                                    {sample.id}
-                                                                </span>
-                                                                <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                                                                    {srvMeta.label}: {sample.point}
-                                                                </span>
-                                                                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${sMeta.cls}`}>
-                                                                    <span className={`h-1.5 w-1.5 rounded-full ${sMeta.dot}`} />
-                                                                    {sMeta.label}
-                                                                </span>
-                                                            </div>
-                                                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                                                                {sample.parameters} · Toma: {sample.sampleDate}
-                                                                {sample.note ? ` · ${sample.note}` : ''}
-                                                            </p>
-                                                        </div>
-
-                                                        {sample.status === 'certificado' ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => navigate('/app/resultados?tipo=microbiologia')}
-                                                                className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500 dark:hover:bg-sky-500"
-
-                                                            >
-                                                                Ver resultados
-                                                            </button>
-                                                        ) : (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => advanceSample(acc.id, sample)}
-                                                                className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500 dark:hover:bg-sky-500"
-                                                            >
-                                                                Avanzar →
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
+                                            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                <SrvIcon className="h-3 w-3 text-slate-400" />
+                                                {srvMeta.label}
+                                            </span>
+                                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${sMeta.cls}`}>
+                                                <span className={`h-1.5 w-1.5 rounded-full ${sMeta.dot}`} />
+                                                {sMeta.label}
+                                            </span>
                                         </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-                    );
-                })}
-            </div>
+
+                                        <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                            {acc.name}{' '}
+                                            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                                                · {sample.point}
+                                            </span>
+                                        </p>
+
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                                            {sample.parameters} · Toma: {sample.sampleDate}
+                                            {sample.note ? ` · ${sample.note}` : ''}
+                                        </p>
+                                    </div>
+
+                                    {sample.status === 'certificado' ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate('/app/resultados?tipo=microbiologia')}
+                                            className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500 dark:hover:bg-sky-500"
+                                        >
+                                            Ver resultados
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => advanceSample(acc.id, sample)}
+                                            className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500 dark:hover:bg-sky-500"
+                                        >
+                                            Avanzar →
+                                        </button>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </>
+            )}
 
             {/* Toast Undo */}
             <AnimatePresence>
