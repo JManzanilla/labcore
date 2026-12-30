@@ -48,3 +48,51 @@ export const MOCK_ORDERS: LabOrder[] = [
   { id: '#ORD-2026-4801', patient: 'Diego Morales', age: 27, sex: 'M', study: 'Química Sanguínea (24)', doctor: 'Dr. Jorge Ruiz', origin: 'Recepción', status: 'recibida', eta: 'En espera' },
 ];
 
+export type SamplingStatus = 'pendiente' | 'confirmada' | 'reprogramada';
+export type SamplingSlot = '08:00 - 11:00' | '11:00 - 14:00' | '14:00 - 17:00';
+
+export interface SamplingRequest {
+  id: string;
+  companyName: string;
+  date: string; // YYYY-MM-DD
+  slot: SamplingSlot;
+  services: ('Alimentos' | 'Superficies' | 'Agua' | 'Clínico personal')[];
+  address: string;
+  contactName: string;
+  status: SamplingStatus;
+  notes?: string;
+}
+
+export const INITIAL_SAMPLING_REQUESTS: SamplingRequest[] = [
+  {
+    id: 'ms-001',
+    companyName: 'Hotel Costa Dorada',
+    date: '2026-12-30',
+    slot: '08:00 - 11:00',
+    services: ['Alimentos', 'Superficies', 'Agua'],
+    address: 'Blvd. Costero 412, Cocina Central',
+    contactName: 'Lic. Mariana Soto',
+    status: 'confirmada',
+  },
+  {
+    id: 'ms-002',
+    companyName: 'Restaurante El Fogón',
+    date: '2027-01-04',
+    slot: '11:00 - 14:00',
+    services: ['Alimentos', 'Superficies'],
+    address: 'Av. Juárez 88, Col. Centro',
+    contactName: 'Chef Roberto Díaz',
+    status: 'pendiente',
+    notes: 'Acceso por puerta de proveedores',
+  },
+  {
+    id: 'ms-003',
+    companyName: 'Café La Palma',
+    date: '2027-01-07',
+    slot: '14:00 - 17:00',
+    services: ['Agua'],
+    address: 'Calle Morelos 15',
+    contactName: 'Ana Morales',
+    status: 'pendiente',
+  },
+];

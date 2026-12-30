@@ -16,6 +16,8 @@ import {
     RotateCcw,
     Search,
 } from 'lucide-react';
+import { SamplingCalendarTab } from '../../components/microbiology/SamplingCalendarTab';
+
 
 type ServiceType = 'alimentos' | 'superficies' | 'agua' | 'clinico';
 type SampleStatus = 'programado' | 'proceso' | 'hallazgo' | 'certificado';
@@ -129,7 +131,7 @@ function getCompanyStatus(samples: CompanySample[]): SampleStatus {
 
 export function MicrobiologyPage() {
     const navigate = useNavigate();
-
+    const [view, setView] = useState<'empresas' | 'calendario'>('empresas');
     const [accounts, setAccounts] = useState<CompanyAccount[]>(INITIAL_ACCOUNTS);
     const [filter, setFilter] = useState<FilterMode>('todos');
     const [search, setSearch] = useState('');
@@ -231,6 +233,36 @@ export function MicrobiologyPage() {
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-slate-300 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                     />
                 </div>
+                {/* Selector de vista */}
+                <div className="mb-4 inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
+                    <button
+                        onClick={() => setView('empresas')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === 'empresas'
+                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                            : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                            }`}
+                    >
+                        Empresas
+                    </button>
+                    <button
+                        onClick={() => setView('calendario')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === 'calendario'
+                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                            : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                            }`}
+                    >
+                        Calendario de muestreos
+                    </button>
+                </div>
+
+                {/* Contenido */}
+                {view === 'calendario' ? (
+                    <SamplingCalendarTab />
+                ) : (
+                    <>
+                        {/* Aquí va tal cual lo que ya tenías de tarjetas por empresa y filtros */}
+                    </>
+                )}
 
                 <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
                     {([

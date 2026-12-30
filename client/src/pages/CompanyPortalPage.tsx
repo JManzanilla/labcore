@@ -12,11 +12,13 @@ import {
     Sun,
     Moon,
     Pencil,
+    Clock,
 } from 'lucide-react';
 import { BRAND_PRESETS, DEFAULT_APPEARANCE } from '../appearance';
 import { useTheme } from '../hooks/useTheme';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '16:00'];
 
 const REPORTS = [
     { date: '08 Ene 2027', type: 'Alimentos y Superficies', branch: 'Grand Riviera - Buffet', status: 'Cumple Norma (Negativo)', folio: 'MB-2027-018' },
@@ -30,6 +32,7 @@ export function CompanyPortalPage() {
     const brand = BRAND_PRESETS[DEFAULT_APPEARANCE.preset];
 
     const [selectedDay, setSelectedDay] = useState(21);
+    const [selectedTime, setSelectedTime] = useState('09:00');
     const [sampleType, setSampleType] = useState('Alimentos, Superficies y Agua');
     const [branch, setBranch] = useState('Grand Riviera - Restaurante Principal');
     const [points, setPoints] = useState('Cocina caliente, Buffet, Hielo, Cisterna (4 puntos)');
@@ -84,7 +87,7 @@ export function CompanyPortalPage() {
 
                 {/* Contenido principal */}
                 <div className="mt-6 grid gap-6 lg:grid-cols-3">
-                    {/* Izquierda: Calendario + Solicitud de muestreo */}
+                    {/* Izquierda: Calendario + Selector de hora + Solicitud de muestreo */}
                     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
                         <div className="mb-4 flex items-center justify-between">
                             <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -94,6 +97,10 @@ export function CompanyPortalPage() {
                             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Enero 2027</span>
                         </div>
 
+                        {/* Paso 1: Día */}
+                        <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            1. Elige el día
+                        </p>
                         <div className="grid grid-cols-7 gap-2 text-center text-xs font-medium text-slate-400">
                             {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => (
                                 <div key={d} className="pb-1">{d}</div>
@@ -108,8 +115,8 @@ export function CompanyPortalPage() {
                                         type="button"
                                         onClick={() => setSelectedDay(day)}
                                         className={`rounded-xl py-2.5 text-sm font-medium transition ${isSelected
-                                                ? `bg-gradient-to-br ${brand.gradient} text-white shadow-sm`
-                                                : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                                            ? `bg-gradient-to-br ${brand.gradient} text-white shadow-sm`
+                                            : 'hover:bg-slate-100 dark:hover:bg-slate-800'
                                             }`}
                                     >
                                         {day}
@@ -118,7 +125,34 @@ export function CompanyPortalPage() {
                             })}
                         </div>
 
-                        <form onSubmit={handleRequest} className="mt-6 space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800">
+                        {/* Paso 2: Hora */}
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+                            <label
+                                htmlFor="sampling-time"
+                                className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                            >
+                                <Clock className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                                2. Selecciona la hora del muestreo
+                            </label>
+
+                            <select
+                                id="sampling-time"
+                                value={selectedTime}
+                                onChange={(e) => setSelectedTime(e.target.value)}
+                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-sky-400 sm:w-48 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            >
+                                {TIME_SLOTS.map((time) => (
+                                    <option key={time} value={time}>
+                                        {time} hrs
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        {/* Paso 3: Datos del muestreo */}
+                        <form onSubmit={handleRequest} className="mt-5 space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800">
+                            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                3. Confirma los detalles y solicita tu muestreo
+                            </p>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Tipo de muestreo</label>
@@ -152,11 +186,11 @@ export function CompanyPortalPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Fecha seleccionada</label>
+                                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Vista previa (Fecha y hora)</label>
                                     <input
                                         readOnly
-                                        value={`${selectedDay} de Enero, 2027 (09:00 hrs)`}
-                                        className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
+                                        value={`${selectedDay} de Enero, 2027 · ${selectedTime} hrs`}
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
                                     />
                                 </div>
                             </div>
@@ -175,7 +209,7 @@ export function CompanyPortalPage() {
                                     className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 py-2 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                                 >
                                     <CheckCircle2 className="h-4 w-4" />
-                                    Solicitud enviada para el {selectedDay} de Enero. Recibirás confirmación en {correoFiscal}.
+                                    Solicitud enviada para el {selectedDay} de Enero a las {selectedTime} hrs. Recibirás confirmación en {correoFiscal}.
                                 </motion.p>
                             )}
                         </form>
