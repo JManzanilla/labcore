@@ -18,7 +18,7 @@ import { BRAND_PRESETS, DEFAULT_APPEARANCE } from '../appearance';
 import { useTheme } from '../hooks/useTheme';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '14:00', '16:00'];
+const TIME_SLOTS = ['07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 
 const REPORTS = [
     { date: '08 Ene 2027', type: 'Alimentos y Superficies', branch: 'Grand Riviera - Buffet', status: 'Cumple Norma (Negativo)', folio: 'MB-2027-018' },
