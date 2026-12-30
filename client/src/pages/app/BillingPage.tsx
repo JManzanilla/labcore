@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Search,
@@ -12,6 +13,7 @@ import {
     Truck,
     Building2,
 } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 import { PriceCatalogTab } from '../../components/billing/PriceCatalogTab';
 
 
@@ -113,6 +115,9 @@ const mxn = (n: number) =>
     n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 
 export function BillingPage() {
+    const { preset } = useOutletContext<{ preset: BrandPreset }>();
+    const brand = BRAND_PRESETS[preset];
+
     const [mainTab, setMainTab] = useState<MainTab>('cobros');
     const [items, setItems] = useState<BillingItem[]>(INITIAL_ITEMS);
     const [filter, setFilter] = useState<FilterMode>('todos');
@@ -274,7 +279,7 @@ export function BillingPage() {
                             return (
                                 <div
                                     key={card.label}
-                                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
+                                    className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                                 >
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
@@ -292,7 +297,7 @@ export function BillingPage() {
                             return (
                                 <div
                                     key={item.id}
-                                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                                    className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                                 >
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +358,7 @@ export function BillingPage() {
                                 return (
                                     <div
                                         key={card.label}
-                                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
+                                        className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     Building2,
@@ -12,6 +12,7 @@ import {
     ArrowRight,
     Plus,
 } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 import {
     NewCompanyModal,
     type NewCompanyPayload,
@@ -85,6 +86,9 @@ const INITIAL_COMPANIES: CompanyClient[] = [
 
 export function CompaniesPage() {
     const navigate = useNavigate();
+    const { preset } = useOutletContext<{ preset: BrandPreset }>();
+    const brand = BRAND_PRESETS[preset];
+
     const [companies, setCompanies] = useState<CompanyClient[]>(INITIAL_COMPANIES);
     const [filter, setFilter] = useState<FilterMode>('todos');
     const [search, setSearch] = useState('');
@@ -178,7 +182,7 @@ export function CompaniesPage() {
                     return (
                         <div
                             key={card.label}
-                            className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900"
+                            className={`rounded-2xl border border-slate-200 bg-white px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -199,7 +203,7 @@ export function CompaniesPage() {
                 {filtered.map((company) => (
                     <div
                         key={company.id}
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                        className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                     >
                         <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">

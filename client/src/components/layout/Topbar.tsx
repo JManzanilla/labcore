@@ -1,7 +1,14 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Search, Bell, Sun, Moon, Plus } from 'lucide-react';
 import { BRAND_PRESETS, type BrandPreset, type ThemeMode } from '../../appearance';
 import { NewOrderModal } from '../orders/NewOrderModal';
+
+const MOCK_ALERTS = [
+    { id: 1, title: 'Muestreo pendiente', detail: 'Restaurante El Fogón · 04 Ene', unread: true },
+    { id: 2, title: 'Resultados listos', detail: '3 órdenes clínicas por validar', unread: true },
+    { id: 3, title: 'Maquila recibida', detail: 'Lote MQ-2026-14 en laboratorio', unread: false },
+];
 
 interface TopbarProps {
     title: string;
@@ -13,7 +20,12 @@ interface TopbarProps {
 
 export function Topbar({ title, theme, onToggleTheme, preset }: TopbarProps) {
     const brand = BRAND_PRESETS[preset];
+    const { pathname } = useLocation();
     const [openNewOrder, setOpenNewOrder] = useState(false);
+    const [showNotifications, setShowNotifications] = useState(false);
+
+    const hideNewOrder =
+        pathname.startsWith('/app/facturacion') || pathname.startsWith('/app/configuracion');
 
     return (
         <>
@@ -39,19 +51,54 @@ export function Topbar({ title, theme, onToggleTheme, preset }: TopbarProps) {
                         {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                     </button>
 
-                    <button className="relative rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
-                        <Bell className="h-4 w-4" />
-                        <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
-                    </button>
+                    <div className="relative">
+                        <button
+                            onClick={() => setShowNotifications((prev) => !prev)}
+                            className="relative rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                            title="Notificaciones"
+                        >
+                            <Bell className="h-4 w-4" />
+                            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
+                        </button>
 
-                    <button
-                        onClick={() => setOpenNewOrder(true)}
-                        className={`flex items-center gap-1.5 rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:scale-[1.03] hover:opacity-95 active:scale-[0.97]`}
+                        {showNotifications && (
+                            <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                                <p className="mb-2 px-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                    Notificaciones
+                                </p>
+                                <div className="space-y-1">
+                                    {MOCK_ALERTS.map((alert) => (
+                                        <div
+                                            key={alert.id}
+                                            className="rounded-xl px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="font-semibold text-slate-900 dark:text-white">
+                                                    {alert.title}
+                                                </span>
+                                                {alert.unread && (
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                                                )}
+                                            </div>
+                                            <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                                                {alert.detail}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
-                    >
-                        <Plus className="h-4 w-4" />
-                        Nueva Orden
-                    </button>
+                    {!hideNewOrder && (
+                        <button
+                            onClick={() => setOpenNewOrder(true)}
+                            className={`flex items-center gap-1.5 rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:scale-[1.03] hover:opacity-95 active:scale-[0.97]`}
+                        >
+                            <Plus className="h-4 w-4" />
+                            Nueva Orden
+                        </button>
+                    )}
                 </div>
             </header>
 
@@ -62,4 +109,3 @@ export function Topbar({ title, theme, onToggleTheme, preset }: TopbarProps) {
         </>
     );
 }
-

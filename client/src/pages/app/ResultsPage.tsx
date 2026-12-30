@@ -103,6 +103,7 @@ export function ResultsPage() {
     const [selectedId, setSelectedId] = useState<string>(INITIAL_RESULTS[0].id);
     const [showConfirm, setShowConfirm] = useState(false);
     const [previewOrder, setPreviewOrder] = useState<PrintableOrder | null>(null);
+    const [emailSentId, setEmailSentId] = useState<string | null>(null);
 
     const [numericValues, setNumericValues] = useState<Record<string, string>>(
         Object.fromEntries(NUMERIC_ROWS.map((r) => [r.param, r.defaultValue]))
@@ -117,6 +118,11 @@ export function ResultsPage() {
     const pendingList = results.filter((r) => r.status === 'por_validar');
     const readyList = results.filter((r) => r.status !== 'por_validar');
     const selected = pendingList.find((r) => r.id === selectedId) ?? pendingList[0] ?? null;
+
+    const handleSendEmail = (id: string) => {
+        setEmailSentId(id);
+        setTimeout(() => setEmailSentId(null), 3000);
+    };
 
     const getFlag = (val: string, min: number, max: number) => {
         const num = Number(val);
@@ -400,7 +406,7 @@ export function ResultsPage() {
                                     <div className="mt-6 flex items-center justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
                                         <button
                                             onClick={() => setShowConfirm(true)}
-                                            className={` transition hover:scale-[1.03] active:scale-[0.97]rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
+                                            className={`transition hover:scale-[1.03] active:scale-[0.97] rounded-xl bg-gradient-to-r ${brand.gradient} px-5 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95`}
                                         >
                                             Revisar y validar
                                         </button>
@@ -451,8 +457,22 @@ export function ResultsPage() {
                                         >
                                             <FileText className="h-3.5 w-3.5" /> PDF
                                         </button>
-                                        <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-                                            <Mail className="h-3.5 w-3.5" /> Correo
+                                        <button
+                                            onClick={() => handleSendEmail(item.id)}
+                                            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${emailSentId === item.id
+                                                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                                    : 'border-slate-200 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700'
+                                                }`}
+                                        >
+                                            {emailSentId === item.id ? (
+                                                <>
+                                                    <CheckCircle2 className="h-3.5 w-3.5" /> Enviado
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Mail className="h-3.5 w-3.5" /> Correo
+                                                </>
+                                            )}
                                         </button>
                                         <button
                                             onClick={() => setPreviewOrder(buildPrintableOrder(item))}
@@ -514,12 +534,29 @@ export function ResultsPage() {
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <button
                                     onClick={() => setPreviewOrder(buildMicroPrintable(item))}
                                     className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium transition hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700"
                                 >
                                     <FileText className="h-3.5 w-3.5" /> PDF
+                                </button>
+                                <button
+                                    onClick={() => handleSendEmail(item.id)}
+                                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${emailSentId === item.id
+                                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                            : 'border-slate-200 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700'
+                                        }`}
+                                >
+                                    {emailSentId === item.id ? (
+                                        <>
+                                            <CheckCircle2 className="h-3.5 w-3.5" /> Enviado
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Mail className="h-3.5 w-3.5" /> Correo
+                                        </>
+                                    )}
                                 </button>
                                 <button
                                     onClick={() => setPreviewOrder(buildMicroPrintable(item))}
@@ -533,14 +570,14 @@ export function ResultsPage() {
                 </div>
             )}
 
-            {/* Modal de resumen antes de validar */}
+            {/* Modal de confirmación para validar resultado */}
             <AnimatePresence>
                 {showConfirm && selected && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
                     >
                         <motion.div
                             initial={{ scale: 0.96, opacity: 0 }}
@@ -548,51 +585,33 @@ export function ResultsPage() {
                             exit={{ scale: 0.96, opacity: 0 }}
                             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
                         >
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <h3 className="text-base font-bold text-slate-900 dark:text-white">Confirmar resultados</h3>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        {selected.patient} · {selected.study}
-                                    </p>
-                                </div>
-                                <button onClick={() => setShowConfirm(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <div className="mb-3 flex items-center justify-between">
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                                    Confirmar validación
+                                </h3>
+                                <button
+                                    onClick={() => setShowConfirm(false)}
+                                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                >
                                     <X className="h-4 w-4" />
                                 </button>
                             </div>
-
-                            <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs dark:bg-slate-800/60">
-                                {selected.template === 'numerico' ? (
-                                    NUMERIC_ROWS.map((row) => {
-                                        const val = numericValues[row.param] ?? '';
-                                        const flag = getFlag(val, row.min, row.max);
-                                        return (
-                                            <div key={row.param} className="flex items-center justify-between">
-                                                <span className="text-slate-600 dark:text-slate-300">{row.param}</span>
-                                                <span className="font-semibold text-slate-900 dark:text-white">
-                                                    {val} {row.unit} {flag && flag.label !== 'Normal' ? `(${flag.label})` : ''}
-                                                </span>
-                                            </div>
-                                        );
-                                    })
-                                ) : (
-                                    <p className="text-slate-600 dark:text-slate-300">
-                                        Antibiograma listo para firma y generación de PDF.
-                                    </p>
-                                )}
-                            </div>
-
+                            <p className="text-sm text-slate-600 dark:text-slate-300">
+                                ¿Deseas validar <strong>{selected.study}</strong> de <strong>{selected.patient}</strong> ({selected.id})?
+                                Pasará a la pestaña <strong>Listos para entregar</strong>.
+                            </p>
                             <div className="mt-5 flex justify-end gap-2">
                                 <button
                                     onClick={() => setShowConfirm(false)}
-                                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                                 >
-                                    Volver a revisar
+                                    Cancelar
                                 </button>
                                 <button
                                     onClick={confirmValidate}
-                                    className={`rounded-xl bg-gradient-to-r  transition hover:scale-[1.03] active:scale-[0.97] ${brand.gradient} px-4 py-2 text-xs font-semibold text-white hover:opacity-95`}
+                                    className={`rounded-xl bg-gradient-to-r ${brand.gradient} px-4 py-2 text-xs font-semibold text-white hover:opacity-95`}
                                 >
-                                    Confirmar y enviar a Listos
+                                    Sí, validar resultado
                                 </button>
                             </div>
                         </motion.div>
@@ -600,13 +619,15 @@ export function ResultsPage() {
                 )}
             </AnimatePresence>
 
-            {/* Vista previa / impresión del reporte clínico */}
-            <PrintReportPreviewModal
-                order={previewOrder}
-                labName={labName}
-                logoUrl={logoUrl}
-                onClose={() => setPreviewOrder(null)}
-            />
+            {/* Vista previa / impresión de reporte */}
+            {previewOrder && (
+                <PrintReportPreviewModal
+                    order={previewOrder}
+                    labName={labName}
+                    logoUrl={logoUrl}
+                    onClose={() => setPreviewOrder(null)}
+                />
+            )}
         </div>
     );
 }

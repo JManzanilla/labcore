@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Search,
@@ -8,6 +9,7 @@ import {
     Undo2,
     AlertTriangle,
 } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 import { MOCK_ORDERS, type LabOrder, type OrderStatus } from '../../data/mockData';
 
 const COLUMNS: { id: OrderStatus; label: string; dot: string; badge: string }[] = [
@@ -61,6 +63,9 @@ const NEXT_STAGE: Partial<Record<OrderStatus, OrderStatus>> = {
 };
 
 export function OrdersPage() {
+    const { preset } = useOutletContext<{ preset: BrandPreset }>();
+    const brand = BRAND_PRESETS[preset];
+
     const [orders, setOrders] = useState<LabOrder[]>(MOCK_ORDERS);
     const [view, setView] = useState<'kanban' | 'tabla'>('kanban');
     const [query, setQuery] = useState('');
@@ -157,9 +162,9 @@ export function OrdersPage() {
                                         key={order.id}
                                         layout
                                         whileHover={{ y: -2 }}
-                                        className={`rounded-xl border bg-white p-3.5 shadow-sm dark:bg-slate-900 ${order.status === 'urgente'
+                                        className={`rounded-xl border bg-white p-3.5 shadow-sm transition-all duration-200 hover:shadow-md dark:bg-slate-900 ${order.status === 'urgente'
                                             ? 'border-rose-300 dark:border-rose-500/40'
-                                            : 'border-slate-200 dark:border-slate-800'
+                                            : `border-slate-200 ${brand.cardHover} dark:border-slate-800`
                                             }`}
                                     >
                                         <div className="flex flex-col gap-1">
