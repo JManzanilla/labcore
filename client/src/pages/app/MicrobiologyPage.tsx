@@ -285,7 +285,7 @@ export function MicrobiologyPage() {
             </div>
 
             {view === 'calendario' ? (
-                <SamplingCalendarTab />
+                <SamplingCalendarTab preset={preset} />
             ) : (
                 <>
                     {/* Tarjetas resumen */}

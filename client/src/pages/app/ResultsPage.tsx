@@ -426,7 +426,7 @@ export function ResultsPage() {
                             {readyList.map((item) => (
                                 <div
                                     key={item.id}
-                                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                                    className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                                 >
                                     <div>
                                         <div className="flex items-center gap-2">
@@ -460,8 +460,8 @@ export function ResultsPage() {
                                         <button
                                             onClick={() => handleSendEmail(item.id)}
                                             className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${emailSentId === item.id
-                                                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                                    : 'border-slate-200 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700'
+                                                ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                                : 'border-slate-200 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700'
                                                 }`}
                                         >
                                             {emailSentId === item.id ? (
@@ -502,7 +502,7 @@ export function ResultsPage() {
                     {MICRO_RESULTS.map((item) => (
                         <div
                             key={item.id}
-                            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                         >
                             <div>
                                 <div className="flex flex-wrap items-center gap-2">
@@ -544,8 +544,8 @@ export function ResultsPage() {
                                 <button
                                     onClick={() => handleSendEmail(item.id)}
                                     className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${emailSentId === item.id
-                                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                            : 'border-slate-200 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700'
+                                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                        : 'border-slate-200 hover:border-sky-600 hover:bg-sky-600 hover:text-white dark:border-slate-700'
                                         }`}
                                 >
                                     {emailSentId === item.id ? (

@@ -33,8 +33,6 @@ import { useOutletContext } from 'react-router-dom';
 import { BRAND_PRESETS, type BrandPreset, type ThemeMode } from '../../appearance';
 import { StageSummaryModal, type StageKey } from '../../components/dashboard/StageSummaryModal';
 
-
-
 const STAGE_ICONS: Record<OrderStatus, React.ComponentType<{ className?: string }>> = {
     recibida: Inbox,
     proceso: Loader2,
@@ -43,7 +41,6 @@ const STAGE_ICONS: Record<OrderStatus, React.ComponentType<{ className?: string 
     lista: CheckCircle2,
     urgente: AlertTriangle,
 };
-
 
 const STATUS_BADGES: Record<OrderStatus, { label: string; classes: string }> = {
     recibida: { label: 'Recibida', classes: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
@@ -59,14 +56,17 @@ export function DashboardPage() {
     const { theme, preset } = useOutletContext<{ theme: ThemeMode; preset: BrandPreset }>();
     const [modalStage, setModalStage] = useState<StageKey | null>(null);
     const isDark = theme === 'dark';
-    const brandColor = BRAND_PRESETS[preset].swatch;
-
+    const brand = BRAND_PRESETS[preset];
+    const brandColor = brand.swatch;
 
     const getBarColor = (total: number) => {
-        if (total >= 150) return isDark ? '#38bdf8' : brandColor;  // Alto
-        if (total >= 80) return isDark ? '#fbbf24' : '#d97706';  // Medio
-        return isDark ? '#fb7185' : '#e11d48';                   // Bajo
+        if (total >= 150) return brandColor;                  // Alto (100%)
+        if (total >= 80) return `${brandColor}75`;            // Medio (suave)
+        return isDark ? '#475569' : '#cbd5e1';                // Bajo (gris neutro)
     };
+
+    const getPieColor = (name: string) =>
+        name === 'Laboratorio propio' ? brandColor : `${brandColor}55`;
 
     const filteredOrders =
         selectedStage === 'todas'
@@ -89,9 +89,9 @@ export function DashboardPage() {
                                 setSelectedStage(isActive ? 'todas' : stage.id);
                                 setModalStage(stage.id as StageKey);
                             }}
-                            className={`rounded-2xl border p-4 text-left transition ${isUrgent
+                            className={`rounded-2xl border p-4 text-left transition-all duration-200 hover:shadow-md ${isUrgent
                                 ? 'border-rose-200 bg-rose-50/70 dark:border-rose-500/30 dark:bg-rose-500/10'
-                                : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                                : `border-slate-200 bg-white ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`
                                 } ${isActive ? 'ring-2 ring-sky-400' : ''}`}
                         >
                             <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-sky-600 dark:bg-slate-800 dark:text-sky-400">
@@ -115,13 +115,13 @@ export function DashboardPage() {
                             <h2 className="text-base font-semibold text-slate-900 dark:text-white">Análisis Más Frecuentes</h2>
                             <div className="mt-1 flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
                                 <span className="flex items-center gap-1">
-                                    <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" /> Alto
+                                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: brandColor }} /> Alto
                                 </span>
                                 <span className="flex items-center gap-1">
-                                    <span className="h-2 w-2 rounded-full bg-amber-600 dark:bg-amber-400" /> Medio
+                                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: `${brandColor}75` }} /> Medio
                                 </span>
                                 <span className="flex items-center gap-1">
-                                    <span className="h-2 w-2 rounded-full bg-rose-600 dark:bg-rose-400" /> Bajo
+                                    <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" /> Bajo
                                 </span>
                             </div>
                         </div>
@@ -137,7 +137,6 @@ export function DashboardPage() {
                                     {TOP_TESTS.map((item) => (
                                         <Cell key={item.name} fill={getBarColor(item.total)} />
                                     ))}
-
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>
@@ -151,12 +150,8 @@ export function DashboardPage() {
                             <PieChart>
                                 <Pie data={INCOME_SPLIT} innerRadius={50} outerRadius={72} dataKey="value" paddingAngle={3}>
                                     {INCOME_SPLIT.map((entry) => (
-                                        <Cell
-                                            key={entry.name}
-                                            fill={entry.name === 'Laboratorio propio' ? brandColor : (isDark ? entry.darkColor : entry.lightColor)}
-                                        />
+                                        <Cell key={entry.name} fill={getPieColor(entry.name)} />
                                     ))}
-
                                 </Pie>
                                 <Tooltip />
                             </PieChart>
@@ -168,7 +163,7 @@ export function DashboardPage() {
                                 <span className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                                     <span
                                         className="h-2.5 w-2.5 rounded-full"
-                                        style={{ backgroundColor: isDark ? entry.darkColor : entry.lightColor }}
+                                        style={{ backgroundColor: getPieColor(entry.name) }}
                                     />
                                     {entry.name}
                                 </span>
@@ -248,8 +243,8 @@ export function DashboardPage() {
             </div>
             <StageSummaryModal
                 stage={modalStage}
-                onClose={() => setModalStage(null)}></StageSummaryModal>
+                onClose={() => setModalStage(null)}
+            />
         </div>
-
     );
 }

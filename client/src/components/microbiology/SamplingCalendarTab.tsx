@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, RotateCcw, Calendar as CalendarIcon, MapPin, Clock } from 'lucide-react';
+import { BRAND_PRESETS, type BrandPreset } from '../../appearance';
 import { INITIAL_SAMPLING_REQUESTS, type SamplingRequest } from '../../data/mockData';
 
 const STATUS_STYLES: Record<SamplingRequest['status'], string> = {
@@ -8,7 +9,12 @@ const STATUS_STYLES: Record<SamplingRequest['status'], string> = {
     reprogramada: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
 };
 
-export function SamplingCalendarTab() {
+interface Props {
+    preset: BrandPreset;
+}
+
+export function SamplingCalendarTab({ preset }: Props) {
+    const brand = BRAND_PRESETS[preset];
     const [requests, setRequests] = useState<SamplingRequest[]>(INITIAL_SAMPLING_REQUESTS);
     const [lastSnapshot, setLastSnapshot] = useState<SamplingRequest[] | null>(null);
     const [selectedDate, setSelectedDate] = useState<string>('2027-01-04');
@@ -35,8 +41,8 @@ export function SamplingCalendarTab() {
                 <div className="flex flex-wrap gap-2">
                     <button
                         onClick={() => setSelectedDate('')}
-                        className={`rounded-full px-3 py-1.5 text-xs font-medium ${selectedDate === ''
-                                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${selectedDate === ''
+                                ? `bg-gradient-to-r ${brand.gradient} text-white shadow-sm`
                                 : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                             }`}
                     >
@@ -46,8 +52,8 @@ export function SamplingCalendarTab() {
                         <button
                             key={d}
                             onClick={() => setSelectedDate(d)}
-                            className={`rounded-full px-3 py-1.5 text-xs font-medium ${selectedDate === d
-                                    ? 'bg-blue-600 text-white'
+                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${selectedDate === d
+                                    ? `bg-gradient-to-r ${brand.gradient} text-white shadow-sm`
                                     : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                                 }`}
                         >
@@ -71,7 +77,7 @@ export function SamplingCalendarTab() {
                 {visibleRequests.map((req) => (
                     <div
                         key={req.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                        className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${brand.cardHover} dark:border-slate-800 dark:bg-slate-900`}
                     >
                         <div className="flex items-start justify-between gap-2">
                             <div>
