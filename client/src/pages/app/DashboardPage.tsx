@@ -15,6 +15,9 @@ import {
     ResponsiveContainer,
     BarChart,
     Bar,
+    AreaChart,
+    Area,
+    CartesianGrid,
     XAxis,
     YAxis,
     Tooltip,
@@ -50,6 +53,25 @@ const STATUS_BADGES: Record<OrderStatus, { label: string; classes: string }> = {
     lista: { label: 'Listo', classes: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
     urgente: { label: 'Urgente', classes: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' },
 };
+
+const DAILY_TREND = [
+    { day: '01', orders: 18 },
+    { day: '05', orders: 24 },
+    { day: '10', orders: 21 },
+    { day: '15', orders: 32 },
+    { day: '20', orders: 28 },
+    { day: '25', orders: 39 },
+    { day: '30', orders: 36 },
+];
+
+const REVENUE_LINES = [
+    { name: 'Clínico (Pacientes)', amount: 93400, pct: 64, opacity: '100%' },
+    { name: 'Microbiología B2B', amount: 32400, pct: 22, opacity: '70%' },
+    { name: 'Maquila / Derivaciones', amount: 21000, pct: 14, opacity: '45%' },
+];
+
+const mxn = (n: number) =>
+    n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 
 export function DashboardPage() {
     const [selectedStage, setSelectedStage] = useState<OrderStatus | 'todas'>('todas');
@@ -107,7 +129,7 @@ export function DashboardPage() {
                 })}
             </div>
 
-            {/* Gráficas */}
+            {/* Gráficas fila 1: Barras + Dona */}
             <div className="grid gap-6 lg:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -132,7 +154,20 @@ export function DashboardPage() {
                             <BarChart data={TOP_TESTS}>
                                 <XAxis dataKey="name" tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
                                 <YAxis tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
-                                <Tooltip />
+                                <Tooltip
+                                    cursor={{
+                                        fill: isDark ? 'rgba(255, 255, 255, 0.05)' : `${brandColor}12`,
+                                        radius: 8,
+                                    }}
+                                    contentStyle={{
+                                        borderRadius: 12,
+                                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+                                        backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                                        boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                                        fontSize: 12,
+                                    }}
+                                />
+
                                 <Bar dataKey="total" radius={[8, 8, 0, 0]}>
                                     {TOP_TESTS.map((item) => (
                                         <Cell key={item.name} fill={getBarColor(item.total)} />
@@ -168,6 +203,72 @@ export function DashboardPage() {
                                     {entry.name}
                                 </span>
                                 <span className="font-semibold text-slate-900 dark:text-white">{entry.value}%</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Gráficas fila 2: Tendencia (Área) + Ingresos por línea (Barras horizontales) */}
+            <div className="grid gap-6 lg:grid-cols-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Tendencia de Órdenes</h2>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">Volumen diario de estudios registrados</p>
+                        </div>
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                            +18% vs mes pasado
+                        </span>
+                    </div>
+                    <div className="h-56">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={DAILY_TREND}>
+                                <defs>
+                                    <linearGradient id="brandAreaGradient" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor={brandColor} stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor={brandColor} stopOpacity={0.0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#1e293b' : '#f1f5f9'} />
+                                <XAxis dataKey="day" tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
+                                <YAxis tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
+                                <Tooltip />
+                                <Area
+                                    type="monotone"
+                                    dataKey="orders"
+                                    stroke={brandColor}
+                                    strokeWidth={2.5}
+                                    fill="url(#brandAreaGradient)"
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                    <h2 className="mb-1 text-base font-semibold text-slate-900 dark:text-white">Ingresos por Línea</h2>
+                    <p className="mb-5 text-xs text-slate-500 dark:text-slate-400">Distribución del mes actual</p>
+
+                    <div className="space-y-4">
+                        {REVENUE_LINES.map((line, idx) => (
+                            <div key={line.name} className="space-y-1.5">
+                                <div className="flex items-center justify-between text-xs">
+                                    <span className="font-medium text-slate-700 dark:text-slate-300">{line.name}</span>
+                                    <span className="font-semibold text-slate-900 dark:text-white">
+                                        {mxn(line.amount)} · {line.pct}%
+                                    </span>
+                                </div>
+                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                    <div
+                                        className="h-full rounded-full transition-all duration-300"
+                                        style={{
+                                            width: `${line.pct}%`,
+                                            backgroundColor: brandColor,
+                                            opacity: idx === 0 ? 1 : idx === 1 ? 0.65 : 0.4,
+                                        }}
+                                    />
+                                </div>
                             </div>
                         ))}
                     </div>
